@@ -3,7 +3,10 @@
 //! The page reports through [`handle`](qobject::Player::handle), and everything that
 //! should happen in the page goes out through the `command` signal.
 
-use crate::mpris::{self, Mpris};
+use crate::{
+    kwin,
+    mpris::{self, Mpris},
+};
 use cxx_qt::{CxxQtType, Initialize, Threading};
 use cxx_qt_lib::{QJsonObject, QJsonValue, QString};
 use std::pin::Pin;
@@ -60,6 +63,9 @@ pub mod qobject {
         fn play_pause(self: Pin<&mut Player>);
         #[qinvokable]
         fn seek(self: Pin<&mut Player>, seconds: f64);
+        /// Keeps our window with this title above others, or stops doing so.
+        #[qinvokable]
+        fn keep_above(self: &Player, title: &QString, on: bool);
     }
 
     impl cxx_qt::Threading for Player {}
@@ -172,6 +178,10 @@ impl qobject::Player {
     pub fn seek(self: Pin<&mut Self>, seconds: f64) {
         let position = seconds.min(self.rust().duration).max(0.0);
         self.send("seek", &[("position", position.into())]);
+    }
+
+    pub fn keep_above(&self, title: &QString, on: bool) {
+        kwin::keep_above(title.to_string(), on);
     }
 
     pub fn send(self: Pin<&mut Self>, name: &str, args: &[(&str, QJsonValue)]) {

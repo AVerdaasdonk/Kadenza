@@ -1,4 +1,5 @@
 mod credentials;
+mod kwin;
 mod mpris;
 mod player;
 mod qt;

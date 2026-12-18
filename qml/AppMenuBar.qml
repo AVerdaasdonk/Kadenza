@@ -216,6 +216,13 @@ QQC2.MenuBar {
             enabled: bar.playing
             onTriggered: bar.window.toggleQueue()
         }
+        QQC2.Action {
+            text: qsTr("Mini Player")
+            icon.name: "window-minimize-pip"
+            shortcut: "Ctrl+Shift+M"
+            enabled: bar.playing
+            onTriggered: bar.window.openMiniPlayer()
+        }
     }
 
     // About the song that is playing.

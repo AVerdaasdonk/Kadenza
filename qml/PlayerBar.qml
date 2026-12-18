@@ -11,6 +11,7 @@ QQC2.ToolBar {
 
     property bool queueOpen: false
     signal queueRequested
+    signal miniPlayerRequested
     signal songMenuRequested(var song, Item button)
     signal pageRequested(string page, var properties)
 
@@ -195,6 +196,12 @@ QQC2.ToolBar {
                 icon.name: "view-media-playlist"
                 checked: root.queueOpen
                 onClicked: root.queueRequested()
+            }
+            Button {
+                visible: root.wide
+                text: qsTr("Mini Player")
+                icon.name: "window-minimize-pip"
+                onClicked: root.miniPlayerRequested()
             }
         }
     }

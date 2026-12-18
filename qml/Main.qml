@@ -95,6 +95,36 @@ Kirigami.ApplicationWindow {
         });
     }
 
+    property MiniPlayer miniPlayer: null
+    property int fullVisibility: Window.Windowed // maximised or not
+
+    function openMiniPlayer() {
+        if (miniPlayer || !Player.trackId) {
+            return;
+        }
+        miniPlayer = miniPlayerWindow.createObject(root);
+        miniPlayer.show();
+        fullVisibility = visibility;
+        hide();
+    }
+
+    function closeMiniPlayer() {
+        if (!miniPlayer) {
+            return;
+        }
+        const window = miniPlayer;
+        miniPlayer = null;
+        if (fullVisibility === Window.Maximized) {
+            showMaximized();
+        } else if (fullVisibility === Window.FullScreen) {
+            showFullScreen();
+        } else {
+            show();
+        }
+        requestActivate();
+        window.destroy();
+    }
+
     function openHome() {
         if (Player.authorized) {
             open("home", "HomePage.qml");
@@ -216,6 +246,7 @@ Kirigami.ApplicationWindow {
         visible: Player.trackId.length > 0
         queueOpen: root.pageStack.currentItem instanceof QueuePage && !root.pageStack.currentItem.showHistory
         onQueueRequested: root.toggleQueue()
+        onMiniPlayerRequested: root.openMiniPlayer()
         onSongMenuRequested: (song, button) => root.showSongMenu(song, button, 0, 0)
         onPageRequested: (page, properties) => root.openOnTop(page, properties)
         // The window moves the footer left by the width of the drawer; undo that.
@@ -232,6 +263,7 @@ Kirigami.ApplicationWindow {
             root.showPassiveNotification(message, "long");
         }
         function onRaiseRequested() {
+            root.closeMiniPlayer();
             root.show();
             root.raise();
             root.requestActivate();
@@ -249,6 +281,13 @@ Kirigami.ApplicationWindow {
             const window = signInWindow.createObject(root, { profile: webPlayer.profile, transientParent: root });
             window.accept(request);
             window.show();
+        }
+    }
+
+    Component {
+        id: miniPlayerWindow
+        MiniPlayer {
+            onRestoreRequested: root.closeMiniPlayer()
         }
     }
 

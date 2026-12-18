@@ -17,6 +17,7 @@ fn main() {
         "qml/HomePage.qml",
         "qml/LibrarySearchBar.qml",
         "qml/LinkLabel.qml",
+        "qml/MiniPlayer.qml",
         "qml/PagedList.qml",
         "qml/PlayerBar.qml",
         "qml/PlaylistDialog.qml",
