@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- A fermata, the sign above a cadenza, with a play button for its dot. -->
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1fb8a6"/>
+      <stop offset="1" stop-color="#0b5f7d"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="20" width="224" height="224" rx="48" fill="#083f55"/>
+  <rect x="16" y="12" width="224" height="224" rx="48" fill="url(#back)"/>
+  <path d="M46 156 A82 92 0 0 1 210 156 Q210 162 204 162 Q198 162 197 156 A69 64 0 0 0 59 156 Q58 162 52 162 Q46 162 46 156 Z" fill="#ffffff"/>
+  <path d="M108 128 Q108 118 117 123 L162 150 Q170 155 162 160 L117 187 Q108 192 108 182 Z" fill="#ffffff"/>
+</svg>

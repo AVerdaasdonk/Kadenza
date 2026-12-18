@@ -36,6 +36,15 @@ than the host's**, or the binary won't start on the host:
     distrobox enter applemusic-dev -- cargo build
     ./target/debug/kadenza
 
+## Installing
+
+    ./install.sh            # for the current user; run it again to update
+    ./install.sh --remove
+
+This builds an optimised version, in the container above when there is no `cargo`, and puts it
+in `~/.local/bin` with an icon and an entry in the application menu. It uses the system's Qt, so run it
+again if Kadenza stops starting after a system update.
+
 ## Development
 
     cargo test
@@ -103,8 +112,8 @@ revoking it would break every installed copy. The app only needs a developer tok
     Google on first run. Check the licence for either.
   - Check that the Flatpak's QtWebEngine can play AAC.
   - Check that storing the key works from inside the sandbox.
-- [ ] Settle the name ("Kadenza" is a placeholder) and app ID, and make an icon. It must
-      not look like an official Apple product.
+- [ ] Settle the name ("Kadenza" is a placeholder) and app ID. Neither it nor the icon may
+      look like an official Apple product.
 - [ ] Confirm the licence (`Cargo.toml` says GPL-3.0-or-later) and add a `LICENSE` file.
 - [ ] Add AppStream metadata and screenshots, which Flathub requires.
 
