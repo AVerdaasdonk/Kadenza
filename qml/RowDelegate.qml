@@ -28,7 +28,8 @@ QQC2.ItemDelegate {
         Kirigami.Icon {
             source: root.artwork || (root.type.endsWith("artists") ? "view-media-artist" : "media-album-cover")
             fallback: "media-album-cover"
-            Layout.preferredWidth: root.detailed ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.large
+            // Never higher than the row, whatever the font size.
+            Layout.preferredWidth: Math.min(root.availableHeight, root.detailed ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.large)
             Layout.preferredHeight: Layout.preferredWidth
         }
         ColumnLayout {

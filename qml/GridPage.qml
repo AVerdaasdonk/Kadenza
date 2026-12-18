@@ -101,7 +101,7 @@ Kirigami.ScrollablePage {
         readonly property int coversPerRow: Math.max(2, Math.floor(width / (Kirigami.Units.gridUnit * 11)))
         cellWidth: page.mode === "grid" ? Math.floor(width / coversPerRow) : width
         cellHeight: page.mode === "grid" ? cellWidth + Kirigami.Units.gridUnit * 3
-            : Kirigami.Units.gridUnit * (page.mode === "list" ? 3 : 2.5)
+            : (page.mode === "list" ? Kirigami.Units.iconSizes.large : Kirigami.Units.iconSizes.medium) + Kirigami.Units.largeSpacing * 2
         onCellHeightChanged: Qt.callLater(page.fill)
         reuseItems: true
         model: list.items

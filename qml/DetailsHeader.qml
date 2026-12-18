@@ -16,6 +16,8 @@ QQC2.ToolBar {
     property bool forSongs: false
 
     implicitWidth: 0 // the page decides; the padding below depends on the width
+    // Only as high as the text: a toolbar is normally high enough for buttons.
+    implicitHeight: contentHeight + topPadding + bottomPadding
     visible: columns.active
     height: visible ? implicitHeight : 0
     leftPadding: Kirigami.Units.largeSpacing
