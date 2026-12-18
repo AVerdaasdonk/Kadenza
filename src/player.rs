@@ -35,6 +35,7 @@ pub mod qobject {
         #[qproperty(QString, artwork)]
         #[qproperty(bool, playing)]
         #[qproperty(bool, loading)]
+        #[qproperty(bool, live)]
         #[qproperty(bool, preview_only)]
         #[qproperty(bool, shuffle)]
         #[qproperty(i32, repeat)]
@@ -84,6 +85,7 @@ pub struct PlayerRust {
     artwork: QString,
     playing: bool,
     loading: bool,
+    live: bool,
     preview_only: bool,
     shuffle: bool,
     repeat: i32,
@@ -147,6 +149,7 @@ impl qobject::Player {
         self.as_mut().set_duration(get("duration").to_double());
         self.as_mut().set_playing(get("playing").to_bool());
         self.as_mut().set_loading(get("loading").to_bool());
+        self.as_mut().set_live(get("live").to_bool());
         self.as_mut().set_preview_only(get("previewOnly").to_bool());
         self.as_mut().set_shuffle(get("shuffle").to_bool());
         self.as_mut().set_repeat(get("repeat").to_int());
@@ -162,6 +165,7 @@ impl qobject::Player {
                 album: player.album.to_string(),
                 artwork: player.artwork.to_string(),
                 duration: player.duration,
+                live: player.live,
                 playing: player.playing,
                 shuffle: player.shuffle,
                 repeat: player.repeat,

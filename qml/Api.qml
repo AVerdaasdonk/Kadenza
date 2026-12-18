@@ -55,6 +55,21 @@ QtObject {
         send("shuffleList", { path: path, source: source }, callback);
     }
 
+    // Puts a song, album or playlist after the current song. The item is as made by Format.item().
+    function playNext(item: var, callback: var) {
+        enqueue("playNext", item, callback);
+    }
+
+    function addToQueue(item: var, callback: var) {
+        enqueue("addToQueue", item, callback);
+    }
+
+    function enqueue(request: string, item: var, callback: var) {
+        const path = item.href + "/tracks";
+        send(request, item.type.endsWith("songs") ? { ids: [item.itemId] }
+            : { path: path, source: { title: item.name, path: path } }, callback);
+    }
+
     function send(name: string, args: var, callback: var) {
         callbacks[++lastId] = callback;
         Player.command(name, Object.assign({ id: lastId }, args));

@@ -5,6 +5,26 @@ A native KDE Plasma client for Apple Music, written in Rust with Kirigami.
 It needs an Apple Music subscription and, for now, your own MusicKit key from a
 paid Apple Developer account.
 
+## Features
+
+- **Your library**: recently added, artists, albums, playlists and songs, each with its own search.
+- **Views**: covers, a list, or details with columns you can choose and resize. Albums, playlists and
+  the songs in a playlist can be sorted.
+- **Home**: Apple's recommendations for you.
+- **Charts** and **radio**: your own station, live radio, and stations per genre.
+- **Search** all of Apple Music for songs, artists, albums, playlists and radio stations.
+- **Artist pages** with top songs, releases and similar artists.
+- **Playback**: shuffle, repeat, gapless playback and your history.
+- **Queue**: drag the next songs into another order or remove them. Right-click a song, album or
+  playlist to play it next or to add it to the end.
+- **Playlists**: create them, and add songs or whole albums.
+- **Adding to your library**: songs, albums and playlists.
+- **Playing in the background** with the window closed, with an icon in the system tray.
+- **Mini player** that can stay above other windows on Plasma.
+- **Desktop integration**: media keys and Plasma's media controls (MPRIS), keyboard shortcuts, and
+  a hamburger menu or a menu bar (Ctrl+M).
+- **Caching** of covers and Apple's answers, for speed and fewer requests.
+
 ## How it works
 
 Apple has no native Linux SDK and no OAuth for Apple Music. The supported route is
@@ -56,35 +76,23 @@ Run the interface with made-up data, without a key or an account:
 
 ## To do
 
-### Verify with a real account
-
-Only tested with made-up data so far, apart from DRM with a public test stream.
-
-- [ ] Import a real `.p8` key and find it again in KWallet after a restart.
-- [ ] Sign in through Apple's window, and still be signed in after a restart.
-- [ ] Load a real library.
-- [ ] Play a full-length song.
-- [ ] Start the app a second time: the running window should come forward.
-
 ### Known gaps
 
-- [ ] Playing from a long list only queues the songs loaded so far (100 at a time).
+- [ ] Playing from a long list only queues the songs loaded so far (100 at a time), and at most 300.
+      Play Next and Add to Queue take at most the first 300 songs of a playlist.
 - [ ] The developer token lasts 14 days and is only renewed at startup. Renew it while
       running, without interrupting the music.
-- [ ] Narrow windows have no seek bar, volume or repeat.
+- [ ] Narrow windows have no seek bar. Volume and repeat are only in the menu there.
 - [ ] Songs, and lists of more than 500 items, cannot be sorted: Apple does not sort, and loading them whole is too slow.
 - [ ] Shuffling a list picks at most 300 songs, from at most 1,000 of the list.
 - [ ] Volume, window size, shuffle and repeat are not remembered.
 
-### Features
+### Ideas
 
-- [ ] Biographies on artist pages, and all top songs instead of the first ten.
-- [ ] Queue: reorder, remove, "Play Next" and "Add to Queue".
-- [ ] Add whole albums to the library and to playlists.
+None of these exist yet.
+
 - [ ] Remove, move and rename in playlists, if Apple ever opens its API for that.
-- [ ] Charts, and browsing radio stations.
 - [ ] Lyrics, if Apple's public API allows it.
-- [ ] Keep playing in the background with the window closed, with a tray icon.
 
 ### Distribution
 
@@ -119,7 +127,7 @@ revoking it would break every installed copy. The app only needs a developer tok
 
 ### Project
 
-- [ ] Put the code in git, with CI for the build, tests and clippy.
+- [ ] Publish the code, with CI for the build, tests and clippy.
 - [ ] Extract the interface texts so they can be translated.
 - [ ] Automate the interface test that uses the made-up data.
 - [ ] Check keyboard navigation and screen reader support.

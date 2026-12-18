@@ -31,6 +31,7 @@ QtObject {
         const match = /^\/v1\/me\/library\/(albums|artists|playlists|songs)$/.exec(path);
         return match ? "library-" + match[1] : "";
     }
+    readonly property bool isChart: path.endsWith("/charts") // of songs
     readonly property bool listsPlaylists: searchType === "library-playlists"
     readonly property string settingsKey: searchType && canSort ? path.split("/").pop() + "Sort" : ""
 
@@ -94,7 +95,8 @@ QtObject {
             if (!list || current !== list.generation) {
                 return; // closed or restarted in the meantime
             }
-            const batch = list.term ? data.results?.[list.searchType] ?? {} : data;
+            const batch = list.term ? data.results?.[list.searchType] ?? {}
+                : list.isChart ? data.results?.songs?.[0] ?? {} : data;
             list.loading = false;
             list.error = error;
             list.nextPath = error ? "" : batch.next ?? "";
@@ -108,6 +110,9 @@ QtObject {
     }
 
     function baseParams() {
+        if (isChart) {
+            return { types: "songs", limit: limit };
+        }
         // Only in the catalogue do artists have a picture.
         return searchType === "library-artists" ? { limit: limit, include: "catalog" } : { limit: limit };
     }

@@ -3,7 +3,7 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kadenza.app
 
-// Albums, playlists or artists, as covers or as rows.
+// Albums, playlists, artists or radio stations, as covers or as rows.
 Kirigami.ScrollablePage {
     id: page
 
@@ -84,7 +84,7 @@ Kirigami.ScrollablePage {
             id: viewAction
             onColumnsRequested: page.header.details.openMenu()
             settingsKey: page.path.split("/").pop()
-            hasDetails: !page.path.endsWith("/artists")
+            hasDetails: !/\/(artists|stations)$/.test(page.path)
         }
     ]
 
@@ -132,7 +132,7 @@ Kirigami.ScrollablePage {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: !list.loading && grid.count === 0
             icon.name: list.error ? "dialog-error" : list.term ? "search" : "media-album-cover"
-            text: list.error ? qsTr("Could not load your library") : list.term ? qsTr("Nothing found") : qsTr("Nothing here yet")
+            text: list.error ? qsTr("Could not load this list") : list.term ? qsTr("Nothing found") : qsTr("Nothing here yet")
             explanation: list.error
         }
         QQC2.BusyIndicator {

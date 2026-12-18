@@ -59,8 +59,8 @@ Window {
     // The same keys as in the menu bar.
     Shortcut { sequence: "Ctrl+Shift+M"; onActivated: mini.restoreRequested() }
     Shortcut { sequence: "Ctrl+Space"; onActivated: Player.playPause() }
-    Shortcut { sequence: "Ctrl+Left"; onActivated: Player.command("previous", {}) }
-    Shortcut { sequence: "Ctrl+Right"; onActivated: Player.command("next", {}) }
+    Shortcut { sequence: "Ctrl+Left"; enabled: !Player.live; onActivated: Player.command("previous", {}) }
+    Shortcut { sequence: "Ctrl+Right"; enabled: !Player.live; onActivated: Player.command("next", {}) }
     Shortcut { sequence: "Ctrl+Up"; onActivated: mini.changeVolume(0.05) }
     Shortcut { sequence: "Ctrl+Down"; onActivated: mini.changeVolume(-0.05) }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: Qt.quit() }
@@ -106,12 +106,13 @@ Window {
 
                 RowLayout {
                     spacing: 0
-                    QQC2.Label {
-                        text: Player.title || qsTr("Nothing is playing")
-                        textFormat: Text.PlainText
-                        font.bold: true
-                        elide: Text.ElideRight
+                    Marquee {
                         Layout.fillWidth: true
+                        QQC2.Label {
+                            text: Player.title || qsTr("Nothing is playing")
+                            textFormat: Text.PlainText
+                            font.bold: true
+                        }
                     }
                     Button {
                         text: qsTr("Keep Above Other Windows")
@@ -130,13 +131,14 @@ Window {
                         onClicked: mini.restoreRequested()
                     }
                 }
-                QQC2.Label {
-                    text: mini.message || [Player.artist, Player.album].filter(Boolean).join(" · ")
-                    textFormat: Text.PlainText
-                    color: mini.message ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
-                    opacity: mini.message ? 1 : 0.7
-                    elide: Text.ElideRight
+                Marquee {
                     Layout.fillWidth: true
+                    QQC2.Label {
+                        text: mini.message || [Player.artist, Player.album].filter(Boolean).join(" · ")
+                        textFormat: Text.PlainText
+                        color: mini.message ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                        opacity: mini.message ? 1 : 0.7
+                    }
                 }
                 Item { Layout.fillHeight: true }
                 RowLayout {
@@ -145,6 +147,7 @@ Window {
                     Button {
                         text: qsTr("Previous")
                         icon.name: "media-skip-backward"
+                        enabled: !Player.live
                         onClicked: Player.command("previous", {})
                     }
                     Button {
@@ -155,6 +158,7 @@ Window {
                     Button {
                         text: qsTr("Next")
                         icon.name: "media-skip-forward"
+                        enabled: !Player.live
                         onClicked: Player.command("next", {})
                     }
                     QQC2.Slider {
@@ -173,7 +177,7 @@ Window {
                         }
                     }
                     QQC2.Label {
-                        text: Format.time(seekBar.pressed ? seekBar.value : Player.position)
+                        text: Player.live ? qsTr("Live") : Format.time(seekBar.pressed ? seekBar.value : Player.position)
                         font.features: { "tnum": 1 }
                         Layout.leftMargin: Kirigami.Units.smallSpacing
                     }

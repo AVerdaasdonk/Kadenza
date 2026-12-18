@@ -3,7 +3,7 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kadenza.app
 
-// A list of songs: an album, a playlist or the whole library.
+// A list of songs: an album, a playlist, top songs or the whole library.
 Kirigami.ScrollablePage {
     id: page
 
@@ -11,12 +11,12 @@ Kirigami.ScrollablePage {
     readonly property alias list: list
     property bool shuffling: false
     // What the player bar leads back to; not for the list of all songs, where the album says more.
-    readonly property var source: path.endsWith("/tracks") ? { title: title, path: path } : null
+    readonly property var source: /\/(tracks|top-songs|charts)$/.test(path) ? { title: title, path: path } : null
 
     PagedList {
         id: list
         path: page.path
-        limit: 100
+        limit: page.path.includes("/view/") ? 25 : 100 // Apple does not say how many are allowed there
     }
 
     readonly property alias viewAction: viewAction
@@ -60,12 +60,12 @@ Kirigami.ScrollablePage {
         }
     }
 
-    function play(index) {
+    function play(index, before = 50) {
         const songs = list.items;
         const ids = [];
         let start = 0;
         // Not everything, to keep the queue manageable in a large library; a few earlier songs allow going back.
-        for (let i = Math.max(0, index - 50); i < Math.min(songs.count, index + 250); ++i) {
+        for (let i = Math.max(0, index - before); i < Math.min(songs.count, index + 250); ++i) {
             const song = songs.get(i);
             if (i === index) {
                 start = ids.length;
@@ -78,10 +78,10 @@ Kirigami.ScrollablePage {
     }
 
     function shuffle() {
-        if (list.term) {
+        if (list.term || list.isChart) {
             // Only what was found, beginning with a random song.
             Player.command("shuffle", { on: true });
-            play(Math.floor(Math.random() * list.items.count));
+            play(Math.floor(Math.random() * list.items.count), 250);
             return;
         }
         shuffling = true;

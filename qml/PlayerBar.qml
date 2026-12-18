@@ -16,7 +16,9 @@ QQC2.ToolBar {
     signal pageRequested(string page, var properties)
 
     function openSource() {
-        if (Queue.source) {
+        if (Player.live) {
+            pageRequested("RadioPage.qml", { path: "radio" });
+        } else if (Queue.source) {
             pageRequested(Queue.source.page ?? "TracksPage.qml", { title: Queue.source.title, path: Queue.source.path });
         } else {
             openRelated("albums");
@@ -62,69 +64,65 @@ QQC2.ToolBar {
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: root.openSource() } // the title does the same for the keyboard
             }
-            Item {
-                implicitWidth: songRow.implicitWidth
-                implicitHeight: songRow.implicitHeight
+            RowLayout {
+                // The same width for every song, so that the controls stay where they are.
+                readonly property real songWidth: Math.max(Kirigami.Units.gridUnit * 9, Math.min(root.width * 0.22, Kirigami.Units.gridUnit * 18))
+
+                spacing: Kirigami.Units.smallSpacing
                 Layout.fillWidth: true
-                Layout.minimumWidth: Math.min(implicitWidth, Kirigami.Units.gridUnit * (root.wide ? 7 : 5))
-                Layout.maximumWidth: root.wide ? Math.min(Math.ceil(implicitWidth), Kirigami.Units.gridUnit * 18) : -1
+                Layout.minimumWidth: Kirigami.Units.gridUnit * (root.wide ? 7 : 5)
+                Layout.preferredWidth: songWidth
+                Layout.maximumWidth: root.wide ? songWidth : -1
 
-                // Only as wide as needed, so that the button stays next to the title.
-                RowLayout {
-                    id: songRow
-                    width: Math.min(parent.width, Math.ceil(implicitWidth))
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Kirigami.Units.smallSpacing
-
-                    ColumnLayout {
-                        spacing: 0
+                ColumnLayout {
+                    spacing: 0
+                    Layout.fillWidth: true
+                    Marquee {
                         Layout.fillWidth: true
-                        Layout.maximumWidth: Math.ceil(implicitWidth)
                         LinkLabel {
                             text: Player.title
                             font.bold: true
-                            toolTip: qsTr("Go to “%1”").arg(Queue.source?.title ?? Player.album)
+                            toolTip: qsTr("Go to “%1”").arg(Player.live ? qsTr("Radio") : Queue.source?.title ?? Player.album)
                             onClicked: root.openSource()
                         }
-                        RowLayout {
-                            spacing: Kirigami.Units.smallSpacing
-                            opacity: 0.7
-                            Layout.fillWidth: true
-                            Layout.maximumWidth: Math.ceil(implicitWidth)
-                            LinkLabel {
-                                text: Player.artist
-                                toolTip: qsTr("Go to artist")
-                                onClicked: root.openRelated("artists")
-                            }
-                            QQC2.Label {
-                                visible: albumLink.visible
-                                text: "·"
-                            }
-                            LinkLabel {
-                                id: albumLink
-                                visible: root.wide && text
-                                text: Player.album
-                                toolTip: qsTr("Go to album")
-                                onClicked: root.openRelated("albums")
-                            }
+                    }
+                    Marquee {
+                        opacity: 0.7
+                        Layout.fillWidth: true
+                        LinkLabel {
+                            text: Player.artist
+                            toolTip: qsTr("Go to artist")
+                            onClicked: root.openRelated("artists")
+                        }
+                        QQC2.Label {
+                            visible: albumLink.visible
+                            text: "·"
+                        }
+                        LinkLabel {
+                            id: albumLink
+                            visible: root.wide && text
+                            text: Player.album
+                            toolTip: qsTr("Go to album")
+                            onClicked: root.openRelated("albums")
                         }
                     }
-                    Button {
-                        id: addButton
-                        visible: Player.authorized
-                        text: qsTr("Add…")
-                        icon.name: "list-add"
-                        onClicked: root.songMenuRequested({
-                            itemId: Player.trackId, type: Player.trackId.startsWith("i.") ? "library-songs" : "songs",
-                            href: "", name: Player.title, subtitle: Player.artist, album: Player.album,
-                            artwork: Player.artwork, duration: Player.duration, playable: true
-                        }, addButton)
-                    }
+                }
+                Button {
+                    id: addButton
+                    visible: Player.authorized && !Player.live
+                    text: qsTr("Add…")
+                    icon.name: "list-add"
+                    onClicked: root.songMenuRequested({
+                        itemId: Player.trackId, type: Player.trackId.startsWith("i.") ? "library-songs" : "songs",
+                        href: "", name: Player.title, subtitle: Player.artist, album: Player.album,
+                        artwork: Player.artwork, duration: Player.duration, playable: true
+                    }, addButton)
                 }
             }
             Button {
                 text: qsTr("Previous")
                 icon.name: "media-skip-backward"
+                enabled: !Player.live
                 onClicked: Player.command("previous", {})
             }
             Button {
@@ -135,6 +133,7 @@ QQC2.ToolBar {
             Button {
                 text: qsTr("Next")
                 icon.name: "media-skip-forward"
+                enabled: !Player.live
                 onClicked: Player.command("next", {})
             }
 
@@ -160,13 +159,14 @@ QQC2.ToolBar {
             }
             QQC2.Label {
                 visible: root.wide
-                text: Format.time(Player.duration)
+                text: Player.live ? qsTr("Live") : Format.time(Player.duration)
                 font.features: { "tnum": 1 }
             }
 
             Button {
                 text: qsTr("Shuffle")
                 icon.name: "media-playlist-shuffle"
+                enabled: Queue.editable // a station chooses its own order
                 checked: Player.shuffle
                 onClicked: Player.command("shuffle", { on: !Player.shuffle })
             }
@@ -175,6 +175,7 @@ QQC2.ToolBar {
                 text: qsTr("Repeat")
                 icon.name: Player.repeat === 1 ? "media-repeat-single" : "media-repeat-all"
                 checked: Player.repeat !== 0
+                enabled: Queue.editable
                 // off -> all -> one -> off
                 onClicked: Player.command("repeat", { mode: (Player.repeat + 2) % 3 })
             }

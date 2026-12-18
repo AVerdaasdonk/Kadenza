@@ -6,7 +6,7 @@ import org.kadenza.app
 Kirigami.ScrollablePage {
     id: page
 
-    readonly property var types: ["songs", "artists", "albums", "playlists"]
+    readonly property var types: ["songs", "artists", "albums", "playlists", "stations"]
     property string type: "songs"
     property var found: ({}) // per type: { items, next }
     property int generation: 0
@@ -82,7 +82,7 @@ Kirigami.ScrollablePage {
     header: QQC2.TabBar {
         currentIndex: page.types.indexOf(page.type)
         Repeater {
-            model: [qsTr("Songs"), qsTr("Artists"), qsTr("Albums"), qsTr("Playlists")]
+            model: [qsTr("Songs"), qsTr("Artists"), qsTr("Albums"), qsTr("Playlists"), qsTr("Stations")]
             QQC2.TabButton {
                 required property string modelData
                 required property int index
@@ -108,7 +108,8 @@ Kirigami.ScrollablePage {
             placeholderIcon: ({
                 artists: "view-media-artist",
                 albums: "media-album-cover",
-                playlists: "view-media-playlist"
+                playlists: "view-media-playlist",
+                stations: "radio"
             })[type] ?? "view-media-track"
             onClicked: page.openItem(this)
         }

@@ -3,7 +3,7 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kadenza.app
 
-// Everything the application can do. Its shortcuts also work while the bar is hidden.
+// Everything the application can do, in a menu bar or in the menu of a single button.
 QQC2.MenuBar {
     id: bar
 
@@ -18,11 +18,49 @@ QQC2.MenuBar {
         duration: Player.duration, playable: true
     })
 
-    property bool shown: String(ViewSettings.value("menuBar", true)) !== "false"
+    property bool shown: String(ViewSettings.value("menuBar", false)) === "true"
+
+    property bool gapless: String(ViewSettings.value("gapless", true)) !== "false"
+
+    function toggleGapless() {
+        gapless = !gapless;
+        ViewSettings.setValue("gapless", gapless);
+        Player.command("gapless", { on: gapless });
+    }
+
+    // Holds the menus while the bar is hidden. Their shortcuts work in either place.
+    readonly property QQC2.Menu buttonMenu: QQC2.Menu {
+        margins: 0 // stay inside the window
+        closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutsideParent // the button closes it too
+        onClosed: if (bar.window.globalDrawer.modal) bar.window.globalDrawer.close()
+    }
+
+    function placeMenus() {
+        buttonMenu.close();
+        while (shown && buttonMenu.count > 0) {
+            addMenu(buttonMenu.takeMenu(0));
+        }
+        while (!shown && count > 0) {
+            buttonMenu.addMenu(takeMenu(0));
+        }
+    }
+
+    function openButtonMenu(button) {
+        if (buttonMenu.opened) {
+            buttonMenu.close();
+        } else if (button.visible) {
+            buttonMenu.popup(button, 0, button.height);
+        } else { // in a sidebar that is closed
+            buttonMenu.popup(window.contentItem, 0, 0);
+        }
+    }
+
+    Component.onCompleted: placeMenus()
 
     function toggle() {
         shown = !shown;
         ViewSettings.setValue("menuBar", shown);
+        Qt.callLater(placeMenus); // not while one of them is handling a click
         if (!shown) {
             window.showPassiveNotification(qsTr("Press Ctrl+M to show the menu bar again."));
         }
@@ -73,6 +111,11 @@ QQC2.MenuBar {
         QQC2.MenuSeparator {}
         QQC2.MenuItem { action: bar.window.accountAction }
         QQC2.MenuSeparator {}
+        Choice {
+            text: qsTr("Keep Running in Background")
+            on: bar.window.keepRunning
+            onChosen: bar.window.toggleKeepRunning()
+        }
         QQC2.Action {
             text: qsTr("Quit")
             icon.name: "application-exit"
@@ -142,6 +185,8 @@ QQC2.MenuBar {
         QQC2.MenuSeparator {}
         QQC2.MenuItem { action: bar.window.homeAction }
         QQC2.MenuItem { action: bar.window.searchAction }
+        QQC2.MenuItem { action: bar.window.chartsAction }
+        QQC2.MenuItem { action: bar.window.radioAction }
         QQC2.Action {
             text: qsTr("Search in This List")
             icon.name: "search"
@@ -170,29 +215,35 @@ QQC2.MenuBar {
             text: qsTr("Previous")
             icon.name: "media-skip-backward"
             shortcut: "Ctrl+Left"
-            enabled: bar.playing
+            enabled: bar.playing && !Player.live
             onTriggered: Player.command("previous", {})
         }
         QQC2.Action {
             text: qsTr("Next")
             icon.name: "media-skip-forward"
             shortcut: "Ctrl+Right"
-            enabled: bar.playing
+            enabled: bar.playing && !Player.live
             onTriggered: Player.command("next", {})
         }
         QQC2.MenuSeparator {}
         Choice {
             text: qsTr("Shuffle")
-            enabled: Player.authorized
+            enabled: Player.authorized && Queue.editable
             on: Player.shuffle
             onChosen: Player.command("shuffle", { on: !Player.shuffle })
         }
         QQC2.Menu {
             title: qsTr("Repeat")
-            enabled: Player.authorized
+            enabled: Player.authorized && Queue.editable
             Repeat { mode: 0; text: qsTr("Off") }
             Repeat { mode: 2; text: qsTr("All Songs") }
             Repeat { mode: 1; text: qsTr("This Song") }
+        }
+        Choice {
+            text: qsTr("Gapless Playback")
+            enabled: Player.ready
+            on: bar.gapless
+            onChosen: bar.toggleGapless()
         }
         QQC2.MenuSeparator {}
         QQC2.Action {
@@ -231,26 +282,26 @@ QQC2.MenuBar {
         QQC2.Action {
             text: qsTr("Add to Playlist…")
             icon.name: "view-media-playlist"
-            enabled: bar.playing && Player.authorized
+            enabled: bar.playing && Player.authorized && !Player.live
             onTriggered: bar.window.editPlaylists(bar.song)
         }
         QQC2.Action {
             text: qsTr("Add to Library")
             icon.name: "list-add"
-            enabled: bar.playing && Player.authorized && bar.song.type === "songs"
+            enabled: bar.playing && Player.authorized && !Player.live && bar.song.type === "songs"
             onTriggered: bar.window.addToLibrary(bar.song)
         }
         QQC2.MenuSeparator {}
         QQC2.Action {
             text: qsTr("Go to Artist")
             icon.name: "view-media-artist"
-            enabled: bar.playing
+            enabled: bar.playing && !Player.live
             onTriggered: bar.window.openRelated(bar.song, "artists")
         }
         QQC2.Action {
             text: qsTr("Go to Album")
             icon.name: "media-album-cover"
-            enabled: bar.playing
+            enabled: bar.playing && !Player.live
             onTriggered: bar.window.openRelated(bar.song, "albums")
         }
         QQC2.Action {

@@ -9,11 +9,15 @@ let current;            // the item that counts as playing for the history
 let played = [];        // this session's earlier songs, newest first
 const MAX_PLAYED = 100;
 let source = null;      // the album or playlist that the queue came from: {title, path}
-let insertedId;         // a song from elsewhere that was put into that queue
+let station = null;     // or the ID of the radio station it came from, which chooses its own songs
+let halted = null;      // the live station that was stopped by pausing
+let inserted = new Map(); // songs that were put into that queue, with their own source or null
 
 // Limits for shuffling a whole list, so that a huge library still starts quickly.
 const MAX_SHUFFLE_PAGES = 10;
 const MAX_SHUFFLE_SONGS = 300;
+const GAPLESS = 'seamless-audio-transitions'; // MusicKit's name for it, on unless told otherwise
+const MAX_NEXT_SONGS = 300; // when putting a whole list into the queue
 const PARALLEL_REQUESTS = 5;
 
 let latestPlay = 0;     // tells an overtaken playSongs to leave the shuffle mode alone
@@ -28,12 +32,23 @@ const describe = e => {
 };
 const fail = e => emit('error', {message: describe(e)});
 
+// Live radio can't be paused or skipped, and MusicKit silently ignores that.
+const isLive = item => Boolean(item?.isLiveRadioStation);
+const nowPlaying = () => music.nowPlayingItem ?? halted ?? undefined;
+
 const artworkUrl = art =>
     (art?.url ?? '').replace('{w}', 512).replace('{h}', 512).replace('{f}', 'jpg').replace('{c}', 'bb');
 
 const isShuffled = () => reshuffle ?? music.shuffleMode === MusicKit.PlayerShuffleMode.songs;
 const setShuffled = on => {
+    const wasOn = isShuffled();
+    const count = new Set((music.queue?.items ?? []).map(({id}) => id)).size;
     music.shuffleMode = on ? MusicKit.PlayerShuffleMode.songs : MusicKit.PlayerShuffleMode.off;
+    // A song can be in the queue again after it was played. When shuffling ends, MusicKit keeps
+    // every song once, but leaves as many old entries at the end.
+    if (!on && wasOn && music.queue?.length > count) {
+        music.queue.splice(count, music.queue.length - count);
+    }
 };
 
 function sendSession() {
@@ -46,10 +61,11 @@ function sendSession() {
 
 function sendState() {
     const S = MusicKit.PlaybackStates;
-    const item = music.nowPlayingItem;
+    const item = nowPlaying();
+    const live = isLive(item);
     const a = item?.attributes ?? {};
     const full = (a.durationInMillis ?? 0) / 1000;
-    duration = music.currentPlaybackDuration || full;
+    duration = live ? 0 : music.currentPlaybackDuration || full;
     emit('state', {
         id: item?.id ?? '',
         title: a.name ?? '',
@@ -60,7 +76,8 @@ function sendState() {
         loading: [S.loading, S.waiting, S.stalled].includes(music.playbackState),
         duration,
         // Without a subscription or working DRM, MusicKit silently plays 30 s clips.
-        previewOnly: music.currentPlaybackDuration > 0 && music.currentPlaybackDuration <= 31 && full > 35,
+        live,
+        previewOnly: !live && music.currentPlaybackDuration > 0 && music.currentPlaybackDuration <= 31 && full > 35,
         shuffle: isShuffled(),
         repeat: music.repeatMode,
         volume: music.volume,
@@ -69,7 +86,7 @@ function sendState() {
 
 function sendTime(seeked = false) {
     emit('time', {position: music.currentPlaybackTime || 0, seeked});
-    if (music.currentPlaybackDuration && music.currentPlaybackDuration !== duration) {
+    if (!isLive(nowPlaying()) && music.currentPlaybackDuration && music.currentPlaybackDuration !== duration) {
         sendState();
     }
 }
@@ -91,14 +108,15 @@ function queueChanged() {
         emit('queue', {
             next: (queue?.items ?? []).slice((queue?.position ?? -1) + 1).map(resource),
             played,
-            source: music.nowPlayingItem?.id === insertedId ? null : source,
+            editable: !station,
+            source: inserted.has(music.nowPlayingItem?.id) ? inserted.get(music.nowPlayingItem.id) : source,
         });
     }, 0);
 }
 
 function trackChanged() {
-    const item = music.nowPlayingItem;
-    if (current && current.id !== item?.id) {
+    const item = nowPlaying();
+    if (current && current.id !== item?.id && !isLive(current)) {
         played = [resource(current), ...played].slice(0, MAX_PLAYED);
     }
     current = item;
@@ -106,12 +124,18 @@ function trackChanged() {
     sendState();
 }
 
+// Where one of the next songs is in the queue.
+const upcoming = id => music.queue.items.findIndex((item, i) => i > music.queue.position && item.id === id);
+
 const commands = {
-    async configure({developerToken, version}) {
+    async configure({developerToken, version, gapless}) {
         if (!window.MusicKit) {
             throw new Error('Could not load MusicKit from Apple. Check your internet connection.');
         }
-        music = await MusicKit.configure({developerToken, app: {name: 'Kadenza', build: version}});
+        music = await MusicKit.configure({
+            developerToken, app: {name: 'Kadenza', build: version},
+            features: [gapless ? GAPLESS : `-${GAPLESS}`],
+        });
         music.addEventListener('authorizationStatusDidChange', sendSession);
         for (const name of ['playbackStateDidChange', 'playbackDurationDidChange',
                             'shuffleModeDidChange', 'repeatModeDidChange', 'playbackVolumeDidChange']) {
@@ -145,7 +169,9 @@ const commands = {
         reshuffle = isShuffled();
         setShuffled(false);
         source = from;
-        insertedId = undefined;
+        station = null;
+        halted = null;
+        inserted = new Map();
         try {
             // MusicKit loses count when a song is in the list twice.
             const unique = [...new Set(ids)];
@@ -168,7 +194,9 @@ const commands = {
         reshuffle = undefined;
         setShuffled(false);
         source = null;
-        insertedId = undefined;
+        station = id;
+        halted = null;
+        inserted = new Map();
         await music.setQueue({station: id, startPlaying: true});
         sendState();
     },
@@ -176,6 +204,24 @@ const commands = {
     async playNextAt({index}) {
         await music.changeToMediaAtIndex(music.queue.position + 1 + index);
     },
+    // Puts one of the next songs before another one, or at the end.
+    moveNext({id, before}) {
+        const from = upcoming(id);
+        if (from > -1 && !station) {
+            const [item] = music.queue.splice(from, 1);
+            const to = before ? upcoming(before) : -1;
+            music.queue.splice(to > -1 ? to : music.queue.length, 0, [item]);
+        }
+        queueChanged(); // also when it has just begun to play, as the list shows something else then
+    },
+    removeNext({id}) {
+        const index = upcoming(id);
+        if (index > -1 && !station) {
+            music.queue.splice(index, 1);
+        }
+        queueChanged();
+    },
+    sendQueue: queueChanged,
     // Plays a song right away and continues with the queue after it.
     async playNow({id}) {
         if (!music.nowPlayingItem) {
@@ -186,12 +232,37 @@ const commands = {
         if (music.queue.length === length) {
             throw new Error('This song is not available.');
         }
-        insertedId = id;
+        inserted.set(id, null);
         await commands.playNextAt({index: 0});
     },
-    play: () => music.play(),
-    pause: () => music.pause(),
-    stop: () => music.stop(),
+    // MusicKit only takes this setting when it starts, so change it in its player as well.
+    gapless({on}) {
+        const features = music._bag?.features;
+        if (features) {
+            features[GAPLESS] = on; // for a player that does not exist yet
+        }
+        const player = window.audioPlayer;
+        if (player) {
+            player.isSeamlessAudioTransitionsEnabled = on;
+            if (!on) {
+                player.clearNextManifest?.(); // the next song may already be lined up
+            }
+        }
+    },
+    play: () => halted ? commands.playStation({id: station}) : music.play(),
+    async pause() {
+        if (!isLive(music.nowPlayingItem)) {
+            return music.pause();
+        }
+        halted = music.nowPlayingItem; // keeps it on display, to tune in again
+        await music.stop();
+        sendState();
+    },
+    async stop() {
+        halted = null;
+        await music.stop();
+        trackChanged();
+    },
     next: () => music.skipToNextItem(),
     async previous() {
         // Like every other player: restart the song unless it has only just begun.
@@ -273,8 +344,8 @@ function sample(list, count) {
     return list.filter((_, i) => picked.has(i));
 }
 
-// All items of a list or, when it has more than maxPages pages, those of a random selection.
-async function fetchList(path, params, maxPages) {
+// All items of a list or, when it has more than maxPages pages, those of a selection.
+async function fetchList(path, params, maxPages, select = sample) {
     const first = await fetchData(path, params);
     const pages = [first];
     const size = first.data?.length ?? 0;
@@ -284,7 +355,7 @@ async function fetchList(path, params, maxPages) {
         for (let offset = size; offset < total; offset += size) {
             offsets.push(offset);
         }
-        const wanted = sample(offsets, maxPages - 1);
+        const wanted = select(offsets, maxPages - 1);
         while (wanted.length) {
             pages.push(...await Promise.all(
                 wanted.splice(0, PARALLEL_REQUESTS).map(offset => fetchData(path, {...params, offset}))));
@@ -297,9 +368,48 @@ async function fetchList(path, params, maxPages) {
     return pages.flatMap(page => page.data ?? []);
 }
 
-async function songIds(path) {
-    const songs = await fetchList(path, {limit: 100}, MAX_SHUFFLE_PAGES);
+const fromStart = (list, count) => list.slice(0, count);
+
+async function songIds(path, maxPages = MAX_SHUFFLE_PAGES, select = sample) {
+    const songs = await fetchList(path, {limit: path.includes('/view/') ? 25 : 100}, maxPages, select);
     return songs.filter(song => song.attributes?.playParams).map(song => song.id);
+}
+
+// Puts a song, or the songs of an album or playlist, into the queue.
+async function enqueue({ids, path, source: from = null}, add) {
+    const found = ids ?? await songIds(path, MAX_NEXT_SONGS / 100, fromStart);
+    if (!found.length) {
+        throw new Error('There are no playable songs in this list.');
+    }
+    const playing = halted ? undefined : music.nowPlayingItem?.id;
+    if (playing && station) {
+        throw new Error('A radio station chooses its own songs.');
+    }
+    const wanted = [...new Set(found)].filter(id => id !== playing).slice(0, MAX_NEXT_SONGS);
+    if (!wanted.length) {
+        throw new Error('This is already playing.');
+    }
+    if (!playing) {
+        await commands.playSongs({ids: wanted, startWith: 0, source: from});
+        return {count: wanted.length, started: true};
+    }
+    // MusicKit loses count when a song is in the queue twice, so move the ones still to come.
+    // Before adding, because it forgets the place of every song with the same ID.
+    const queue = music.queue;
+    for (let i = queue.length - 1; i > queue.position; --i) {
+        if (wanted.includes(queue.items[i].id)) {
+            queue.splice(i, 1);
+        }
+    }
+    const length = music.queue.length;
+    await add(queueItems(wanted));
+    const count = music.queue.length - length;
+    if (!count) {
+        throw new Error('This is not available.');
+    }
+    wanted.forEach(id => inserted.set(id, from));
+    queueChanged();
+    return {count};
 }
 
 // Requests are answered with a 'response' event that carries their id.
@@ -315,6 +425,8 @@ const requests = {
             libraryChanged();
         }
     },
+    playNext: args => enqueue(args, items => music.playNext({items})),
+    addToQueue: args => enqueue(args, items => music.playLater({items})),
     async shuffleList({path, source: from = null}) {
         const turn = ++latestPlay;
         const songs = sample(await songIds(path), MAX_SHUFFLE_SONGS);
@@ -326,7 +438,9 @@ const requests = {
         }
         reshuffle = undefined;
         source = from;
-        insertedId = undefined;
+        station = null;
+        halted = null;
+        inserted = new Map();
         setShuffled(true);
         // Without a starting song, MusicKit begins at the top of the shuffled queue.
         await music.setQueue({items: queueItems([...new Set(songs)]), startPlaying: true});

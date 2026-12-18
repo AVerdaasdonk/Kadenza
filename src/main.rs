@@ -41,6 +41,8 @@ fn main() -> ExitCode {
         QQuickStyle::set_style(&QString::from("org.kde.desktop"));
     }
 
+    qt::keep_running_without_windows();
+
     let mut properties = QMap::<QMapPair_QString_QVariant>::default();
     properties.insert(
         QString::from("widevineFound"),

@@ -21,6 +21,10 @@ mod ffi {
         include!("imagecache.h");
         #[cxx_name = "cacheImages"]
         fn cache_images(engine: Pin<&mut QQmlEngine>);
+
+        include!("application.h");
+        #[cxx_name = "keepRunningWithoutWindows"]
+        fn keep_running_without_windows();
     }
 
     #[namespace = "KLocalization"]
@@ -43,6 +47,11 @@ pub fn set_up_translations(engine: Pin<&mut QQmlApplicationEngine>) {
     let engine: Pin<&mut ffi::QQmlEngine> = engine.upcast_pin();
     // SAFETY: the pointer is valid, and the engine takes ownership of the context.
     unsafe { ffi::setup_localized_context(engine.get_unchecked_mut()) };
+}
+
+/// Leaves quitting to Main.qml, so that the music can go on without a window.
+pub fn keep_running_without_windows() {
+    ffi::keep_running_without_windows();
 }
 
 /// Keeps the covers that QML loads on disk. Call before loading any QML.

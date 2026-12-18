@@ -15,6 +15,7 @@ Kirigami.ScrollablePage {
     property var catalogShelves: []
     property string picture
     property string genres
+    property string catalogPath
     property int pending: 0
     readonly property bool ready: pending === 0
     property string error
@@ -77,6 +78,7 @@ Kirigami.ScrollablePage {
     }
 
     function loadCatalog(path) {
+        catalogPath = path;
         request(path, { views: ["top-songs"].concat(views.map(view => view[0])).join() }, data => {
             const artist = data.data?.[0];
             const found = artist?.views ?? {};
@@ -164,11 +166,13 @@ Kirigami.ScrollablePage {
                     }
                 }
             }
-            Kirigami.Heading {
+            SongsHeading {
                 visible: topSongs.count > 0
-                level: 2
-                text: qsTr("Top Songs")
-                Layout.leftMargin: Kirigami.Units.largeSpacing
+                canShowAll: topSongs.count >= page.shownSongs
+                onAllRequested: applicationWindow().openOnTop("TracksPage.qml", {
+                    title: qsTr("Top Songs by %1").arg(page.title),
+                    path: page.catalogPath + "/view/top-songs"
+                })
             }
             Repeater {
                 model: topSongs

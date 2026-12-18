@@ -16,6 +16,12 @@ QQC2.ItemDelegate {
 
     text: name
     onClicked: applicationWindow().openItem(cell)
+    Keys.onMenuPressed: menuTrigger.open(0, height)
+
+    MenuTrigger {
+        id: menuTrigger
+        item: cell
+    }
 
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing

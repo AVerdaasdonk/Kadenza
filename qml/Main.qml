@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kadenza.app
 
@@ -11,7 +12,7 @@ Kirigami.ApplicationWindow {
     required property string version
     property string section: ""
 
-    title: Player.trackId ? qsTr("%1 - Kadenza", "song - application").arg(Player.title) : qsTr("Kadenza")
+    title: (Player.trackId ? [Player.title, Player.artist] : []).concat(qsTr("Kadenza")).filter(Boolean).join(" - ")
     width: Kirigami.Units.gridUnit * 60
     height: Kirigami.Units.gridUnit * 40
     minimumWidth: Kirigami.Units.gridUnit * 20
@@ -77,7 +78,7 @@ Kirigami.ApplicationWindow {
         });
     }
 
-    // Adds a song to a playlist, or only creates a playlist when there is none.
+    // Adds a song or album to a playlist, or only creates a playlist when there is none.
     function editPlaylists(song) {
         const dialog = playlistDialog.createObject(root, { song: song });
         dialog.open();
@@ -89,8 +90,28 @@ Kirigami.ApplicationWindow {
         songMenu.popup(item, x, y);
     }
 
+    function playNext(item) {
+        enqueue(item, "playNext", qsTr("“%1” plays next.").arg(item.name));
+    }
+
+    function addToQueue(item) {
+        enqueue(item, "addToQueue", qsTr("Added “%1” to the queue.").arg(item.name));
+    }
+
+    function enqueue(item, request, message) {
+        Api[request](item, (data, error) => {
+            if (error || !data.count) {
+                Player.failed(error || qsTr("There are no playable songs in “%1”.").arg(item.name));
+            } else if (!data.started) {
+                showPassiveNotification(item.type.endsWith("songs") ? message
+                    : message + " " + qsTr("%n song(s)", "", data.count));
+            }
+        });
+    }
+
+    // A song, album or playlist of the catalogue.
     function addToLibrary(song) {
-        Api.post("/v1/me/library?ids%5Bsongs%5D=" + encodeURIComponent(song.itemId), null, (data, error) => {
+        Api.post("/v1/me/library?ids%5B" + song.type + "%5D=" + encodeURIComponent(song.itemId), null, (data, error) => {
             showPassiveNotification(error || qsTr("Added “%1” to your library.").arg(song.name), error ? "long" : "short");
         });
     }
@@ -104,8 +125,7 @@ Kirigami.ApplicationWindow {
         }
         miniPlayer = miniPlayerWindow.createObject(root);
         miniPlayer.show();
-        fullVisibility = visibility;
-        hide();
+        putAway();
     }
 
     function closeMiniPlayer() {
@@ -114,7 +134,25 @@ Kirigami.ApplicationWindow {
         }
         const window = miniPlayer;
         miniPlayer = null;
-        if (fullVisibility === Window.Maximized) {
+        bringBack();
+        window.destroy();
+    }
+
+    function putAway() {
+        if (visible) {
+            fullVisibility = visibility;
+            hide();
+        }
+    }
+
+    function bringBack() {
+        if (miniPlayer) {
+            closeMiniPlayer();
+            return;
+        }
+        if (visible) {
+            raise();
+        } else if (fullVisibility === Window.Maximized) {
             showMaximized();
         } else if (fullVisibility === Window.FullScreen) {
             showFullScreen();
@@ -122,7 +160,33 @@ Kirigami.ApplicationWindow {
             show();
         }
         requestActivate();
-        window.destroy();
+    }
+
+    // Closing the window leaves the music playing, as long as the tray icon can bring it back.
+    property bool keepRunning: String(ViewSettings.value("background", true)) !== "false"
+    property var tray: null
+
+    function toggleKeepRunning() {
+        keepRunning = !keepRunning;
+        ViewSettings.setValue("background", keepRunning);
+    }
+
+    function toggleWindow() {
+        if (visible && active) {
+            putAway();
+        } else {
+            bringBack();
+        }
+    }
+
+    onClosing: close => {
+        if (keepRunning && tray?.available) {
+            close.accepted = false;
+            putAway();
+            tray.explain();
+        } else {
+            Qt.quit();
+        }
     }
 
     function openHome() {
@@ -136,6 +200,8 @@ Kirigami.ApplicationWindow {
     // The menu bar has the sidebar's actions too.
     readonly property alias homeAction: homeAction
     readonly property alias searchAction: searchAction
+    readonly property alias chartsAction: chartsAction
+    readonly property alias radioAction: radioAction
     readonly property alias recentAction: recentAction
     readonly property alias artistsAction: artistsAction
     readonly property alias albumsAction: albumsAction
@@ -146,12 +212,51 @@ Kirigami.ApplicationWindow {
 
     menuBar: AppMenuBar { window: root }
 
+    Shortcut {
+        sequence: "F10" // as in other KDE applications
+        enabled: !root.menuBar.shown
+        onActivated: root.menuBar.openButtonMenu(menuButton)
+    }
+
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.ToolBar
     pageStack.columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
 
     globalDrawer: Kirigami.GlobalDrawer {
         modal: !root.wideScreen
         width: Kirigami.Units.gridUnit * 12
+        // Wrapped, because the drawer interrupts the line at its side for a header that it recognises.
+        header: Item {
+            visible: !root.menuBar.shown
+            implicitHeight: sidebarHeader.height
+            Kirigami.AbstractApplicationHeader {
+                id: sidebarHeader
+                width: parent.width
+                contentItem: RowLayout {
+                    anchors {
+                        left: parent?.left
+                        right: parent?.right
+                        rightMargin: Kirigami.Units.smallSpacing
+                    }
+                    Kirigami.Heading {
+                        text: qsTr("Kadenza")
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.largeSpacing
+                    }
+                    QQC2.ToolButton {
+                        id: menuButton
+                        text: qsTr("Open Menu")
+                        icon.name: "application-menu"
+                        display: QQC2.AbstractButton.IconOnly
+                        down: pressed || root.menuBar.buttonMenu.opened
+                        onClicked: root.menuBar.openButtonMenu(menuButton)
+                        QQC2.ToolTip.text: text
+                        QQC2.ToolTip.visible: hovered && !root.menuBar.buttonMenu.opened
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    }
+                }
+            }
+        }
         actions: [
             Kirigami.Action {
                 id: homeAction
@@ -169,6 +274,22 @@ Kirigami.ApplicationWindow {
                 enabled: Player.ready
                 checked: root.section === "search"
                 onTriggered: root.open("search", "SearchPage.qml")
+            },
+            Kirigami.Action {
+                id: chartsAction
+                text: qsTr("Charts")
+                icon.name: "view-statistics"
+                enabled: Player.authorized
+                checked: root.section === "charts"
+                onTriggered: root.open("charts", "ChartsPage.qml")
+            },
+            Kirigami.Action {
+                id: radioAction
+                text: qsTr("Radio")
+                icon.name: "radio"
+                enabled: Player.authorized
+                checked: root.section === "radio"
+                onTriggered: root.open("radio", "RadioPage.qml")
             },
             Kirigami.Action {
                 id: recentAction
@@ -232,6 +353,12 @@ Kirigami.ApplicationWindow {
     Component.onCompleted: {
         section = "settings";
         Credentials.load();
+        const component = Qt.createComponent("TrayIcon.qml"); // its module may not be installed
+        if (component.status === Component.Ready) {
+            tray = component.createObject(root, { window: root });
+        } else {
+            console.warn("No tray icon:", component.errorString());
+        }
     }
 
     header: Kirigami.InlineMessage {
@@ -263,10 +390,7 @@ Kirigami.ApplicationWindow {
             root.showPassiveNotification(message, "long");
         }
         function onRaiseRequested() {
-            root.closeMiniPlayer();
-            root.show();
-            root.raise();
-            root.requestActivate();
+            root.bringBack();
         }
         function onQuitRequested() {
             Qt.quit();
@@ -298,6 +422,8 @@ Kirigami.ApplicationWindow {
 
     SongMenu {
         id: songMenu
+        onPlayNextRequested: item => root.playNext(item)
+        onQueueRequested: item => root.addToQueue(item)
         onPlaylistRequested: song => root.editPlaylists(song)
         onLibraryRequested: song => root.addToLibrary(song)
     }

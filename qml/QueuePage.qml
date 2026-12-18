@@ -44,6 +44,7 @@ Kirigami.ScrollablePage {
         history.append(songs);
     }
 
+    Component.onDestruction: Queue.cancelDrag()
     Component.onCompleted: {
         fillHistory();
         load();
@@ -72,10 +73,26 @@ Kirigami.ScrollablePage {
 
     ListView {
         id: list
-        reuseItems: true
         model: page.showHistory ? history : Queue.next
-        delegate: TrackDelegate {
-            onClicked: page.showHistory ? Player.command("playNow", { id: itemId }) : Player.command("playNextAt", { index: index })
+        delegate: page.showHistory ? playedSong : nextSong
+        moveDisplaced: Transition {
+            YAnimator {
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.InOutQuad
+            }
+        }
+
+        Component {
+            id: playedSong
+            TrackDelegate {
+                onClicked: Player.command("playNow", { id: itemId })
+            }
+        }
+        Component {
+            id: nextSong
+            QueueDelegate {
+                onClicked: Player.command("playNextAt", { index: index })
+            }
         }
 
         Kirigami.PlaceholderMessage {

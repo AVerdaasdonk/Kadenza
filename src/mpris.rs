@@ -23,6 +23,8 @@ pub struct State {
     pub album: String,
     pub artwork: String,
     pub duration: f64,
+    /// Live radio, which cannot be skipped.
+    pub live: bool,
     pub playing: bool,
     pub shuffle: bool,
     /// MusicKit's values: 0 off, 1 one song, 2 everything.
@@ -138,6 +140,10 @@ impl State {
         !self.track_id.is_empty()
     }
 
+    fn can_skip(&self) -> bool {
+        self.has_track() && !self.live
+    }
+
     fn mpris_track_id(&self) -> TrackId {
         if !self.has_track() {
             return TrackId::NO_TRACK;
@@ -200,11 +206,13 @@ impl State {
         }
         if self.has_track() != old.has_track() {
             let can = self.has_track();
+            changes.extend([Property::CanPlay(can), Property::CanPause(can)]);
+        }
+        if self.can_skip() != old.can_skip() {
+            let can = self.can_skip();
             changes.extend([
                 Property::CanGoNext(can),
                 Property::CanGoPrevious(can),
-                Property::CanPlay(can),
-                Property::CanPause(can),
                 Property::CanSeek(can),
             ]);
         }
@@ -354,10 +362,10 @@ impl PlayerInterface for Service {
         Ok(1.0)
     }
     async fn can_go_next(&self) -> fdo::Result<bool> {
-        Ok(self.state().has_track())
+        Ok(self.state().can_skip())
     }
     async fn can_go_previous(&self) -> fdo::Result<bool> {
-        Ok(self.state().has_track())
+        Ok(self.state().can_skip())
     }
     async fn can_play(&self) -> fdo::Result<bool> {
         Ok(self.state().has_track())
@@ -366,7 +374,7 @@ impl PlayerInterface for Service {
         Ok(self.state().has_track())
     }
     async fn can_seek(&self) -> fdo::Result<bool> {
-        Ok(self.state().has_track())
+        Ok(self.state().can_skip())
     }
     async fn can_control(&self) -> fdo::Result<bool> {
         Ok(true)
@@ -401,6 +409,13 @@ mod tests {
                 .changes_since(&idle)
                 .contains(&Property::CanPlay(true))
         );
+        let live = State {
+            live: true,
+            ..playing.clone()
+        };
+        let changes = live.changes_since(&playing);
+        assert!(changes.contains(&Property::CanGoNext(false)));
+        assert!(!changes.contains(&Property::CanPause(false)));
         assert_ne!(playing.mpris_track_id(), TrackId::NO_TRACK);
     }
 }

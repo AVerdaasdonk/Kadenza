@@ -21,7 +21,10 @@ WebEngineView {
             reload();
         } else if (loaded && Credentials.token) {
             configured = true;
-            bridge.command("configure", { developerToken: Credentials.token, version: version });
+            bridge.command("configure", {
+                developerToken: Credentials.token, version: version,
+                gapless: String(ViewSettings.value("gapless", true)) !== "false"
+            });
         }
     }
 

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kadenza.app
 
-// Creates a playlist or, when there is a song, adds that to a new or existing one.
+// Creates a playlist or, when there is a song or album, adds that to a new or existing one.
 // Apple has no public way to remove, move or rename, so that can't be offered.
 Kirigami.Dialog {
     id: dialog
@@ -40,8 +40,29 @@ Kirigami.Dialog {
         });
     }
 
-    function reference() {
-        return { data: [{ id: song.itemId, type: song.type }] };
+    // Apple only takes songs, so an album has to be looked up. Does not call back on failure.
+    function withSongs(callback) {
+        if (!song || song.type.endsWith("songs")) {
+            callback(song ? [song] : []);
+            return;
+        }
+        saving = true;
+        error = "";
+        Api.getAll(song.href + "/tracks", {}, (found, error) => {
+            if (!dialog) {
+                return;
+            }
+            const songs = found.filter(item => item.type.endsWith("songs") && item.attributes?.playParams).map(Format.item);
+            dialog.saving = false;
+            dialog.error = error || (songs.length ? "" : qsTr("There are no playable songs in “%1”.").arg(song.name));
+            if (!dialog.error) {
+                callback(songs);
+            }
+        });
+    }
+
+    function reference(songs) {
+        return { data: songs.map(song => ({ id: song.itemId, type: song.type })) };
     }
 
     function create() {
@@ -49,20 +70,22 @@ Kirigami.Dialog {
         if (!name || saving) {
             return;
         }
-        const body = { attributes: { name: name } };
-        if (song) {
-            body.relationships = { tracks: reference() };
-        }
-        save("/v1/me/library/playlists", body, qsTr("Created the playlist “%1”.").arg(name), data => {
-            if (data.data?.[0]) {
-                Api.playlistCreated(Format.item(data.data[0]));
+        withSongs(songs => {
+            const body = { attributes: { name: name } };
+            if (songs.length) {
+                body.relationships = { tracks: reference(songs) };
             }
+            save("/v1/me/library/playlists", body, qsTr("Created the playlist “%1”.").arg(name), data => {
+                if (data.data?.[0]) {
+                    Api.playlistCreated(Format.item(data.data[0]));
+                }
+            });
         });
     }
 
     function add(href, name) {
-        const song = dialog.song;
-        save(href + "/tracks", reference(), qsTr("Added to “%1”.").arg(name), () => Api.songAdded(href, song));
+        withSongs(songs => save(href + "/tracks", reference(songs), qsTr("Added to “%1”.").arg(name),
+            () => songs.forEach(song => Api.songAdded(href, song))));
     }
 
     function save(path, body, message, succeeded) {

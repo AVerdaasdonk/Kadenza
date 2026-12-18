@@ -22,10 +22,13 @@ QQC2.ItemDelegate {
 
     property ColumnSet columns: null // for the details view
     readonly property bool detailed: columns?.active ?? false
+    property Component handle: null // to drag it by
+    property bool removable: false
+    signal removeRequested
     property string placeholderIcon: "view-media-track"
     readonly property bool current: Player.trackId === itemId
 
-    readonly property bool hasMenu: Player.authorized && type.endsWith("songs")
+    readonly property bool hasMenu: Player.authorized && /(songs|albums|playlists)$/.test(type)
 
     function openMenu(item, x, y) {
         if (hasMenu) {
@@ -37,6 +40,7 @@ QQC2.ItemDelegate {
     }
 
     Keys.onMenuPressed: openMenu(root, 0, height)
+    Keys.onDeletePressed: if (removable) removeRequested()
 
     TapHandler {
         acceptedButtons: Qt.RightButton
@@ -51,6 +55,11 @@ QQC2.ItemDelegate {
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
+        Loader {
+            visible: active
+            active: root.handle !== null
+            sourceComponent: root.handle
+        }
         Kirigami.Icon {
             source: root.current ? "media-playback-playing" : root.artwork || root.placeholderIcon
             fallback: "media-playback-start"
@@ -87,7 +96,7 @@ QQC2.ItemDelegate {
         }
         QQC2.ToolButton {
             id: addButton
-            visible: root.hasMenu
+            visible: root.hasMenu && root.type.endsWith("songs")
             text: qsTr("Add…")
             display: QQC2.AbstractButton.IconOnly
             icon.name: "list-add"
@@ -96,6 +105,17 @@ QQC2.ItemDelegate {
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: root.openMenu(addButton, 0, height)
+        }
+        QQC2.ToolButton {
+            visible: root.removable
+            text: qsTr("Remove from Queue")
+            display: QQC2.AbstractButton.IconOnly
+            icon.name: "list-remove"
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 2
+            QQC2.ToolTip.text: text
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            onClicked: root.removeRequested()
         }
     }
 }

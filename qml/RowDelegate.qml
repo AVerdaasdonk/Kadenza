@@ -22,6 +22,12 @@ QQC2.ItemDelegate {
     leftPadding: Kirigami.Units.largeSpacing
     rightPadding: Kirigami.Units.largeSpacing
     onClicked: applicationWindow().openItem(root)
+    Keys.onMenuPressed: menuTrigger.open(0, height)
+
+    MenuTrigger {
+        id: menuTrigger
+        item: root
+    }
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
