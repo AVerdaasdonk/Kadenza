@@ -23,7 +23,7 @@ const emit = (name, payload = {}) => bridge.event(name, payload);
 const describe = e => {
     const text = String(e?.description || e?.message || e?.errorCode || e);
     // This is how MusicKit reports that Apple refused a request, usually for being one too many.
-    return text.startsWith('Unable to read body as JSON')
+    return statusOf(e) === 429 || text.startsWith('Unable to read body as JSON')
         ? 'Apple Music refused a request. Please try again in a minute.' : text;
 };
 const fail = e => emit('error', {message: describe(e)});
@@ -126,13 +126,16 @@ const commands = {
         sendSession();
         sendState();
     },
+    refresh: refreshCache,
     async signIn() {
+        await clearCache(); // can be another account
         await music.authorize();
         sendSession();
     },
     async signOut() {
         await music.stop();
         await music.unauthorize();
+        await clearCache();
         sendSession();
     },
     async playSongs({ids, startWith, source: from = null}) {
@@ -220,8 +223,18 @@ const commands = {
     },
 };
 
+let warned = 0;
+
+function warnOutdated() {
+    if (Date.now() - warned > MINUTE) {
+        warned = Date.now();
+        fail('Apple Music did not answer, so this may be out of date.');
+    }
+}
+
 const fetchData = async (path, params) => {
-    const data = (await music.api.music(path, params)).data ?? {};
+    const ask = async () => (await music.api.music(path, params)).data ?? {};
+    const data = await cached(path, params, ask, warnOutdated);
     remember(data);
     return data;
 };
@@ -295,8 +308,12 @@ const requests = {
     all: async ({path, params}) => ({items: await fetchList(path, {...params, limit: 100}, Infinity)}),
     async post({path, body}) {
         const fetchOptions = {method: 'POST', ...(body ? {body: JSON.stringify(body)} : {})};
-        const response = await music.api.music(path, {}, {fetchOptions});
-        return response.data ?? {}; // adding to a playlist or the library has no answer
+        try {
+            const response = await music.api.music(path, {}, {fetchOptions});
+            return response.data ?? {}; // adding to a playlist or the library has no answer
+        } finally {
+            libraryChanged();
+        }
     },
     async shuffleList({path, source: from = null}) {
         const turn = ++latestPlay;
@@ -326,8 +343,7 @@ async function request(name, {id, ...args}) {
         emit('response', {id, data: await requests[name](args)});
     } catch (e) {
         // Apple answers 404 for things like the tracks of an empty playlist.
-        const status = e?.data?.status ?? e?.status ?? e?.httpStatus;
-        emit('response', name !== 'post' && Number(status) === 404 ? {id, data: {}} : {id, data: {}, error: describe(e)});
+        emit('response', name !== 'post' && statusOf(e) === 404 ? {id, data: {}} : {id, data: {}, error: describe(e)});
     }
 }
 

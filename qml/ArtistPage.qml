@@ -52,6 +52,14 @@ Kirigami.ScrollablePage {
         return items.length ? [{ title: title, items: items }] : [];
     }
 
+    function refresh() {
+        libraryShelves = [];
+        catalogShelves = [];
+        topSongs.clear();
+        error = "";
+        load();
+    }
+
     function load() {
         if (!path.startsWith("/v1/me/library/")) {
             loadCatalog(path);

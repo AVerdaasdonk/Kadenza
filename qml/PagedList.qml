@@ -57,6 +57,11 @@ QtObject {
         sortBy(role, role === sortRole ? !descending : newestFirst.includes(role));
     }
 
+    function refresh() {
+        complete = null;
+        restart();
+    }
+
     function restart() {
         ++generation;
         loading = false;

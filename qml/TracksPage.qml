@@ -20,6 +20,7 @@ Kirigami.ScrollablePage {
     }
 
     readonly property alias viewAction: viewAction
+    readonly property var refresh: list.refresh
     readonly property alias sortAction: sortAction
     readonly property ColumnSet columns: ColumnSet {
         settingsKey: "tracks"

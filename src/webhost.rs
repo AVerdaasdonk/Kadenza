@@ -65,6 +65,7 @@ fn respond(request: &str) -> Option<(&'static str, String)> {
             };
             Some(("text/html", page))
         }
+        "/cache.js" => Some((JAVASCRIPT, include_str!("../web/cache.js").into())),
         "/bridge.js" => Some((JAVASCRIPT, include_str!("../web/bridge.js").into())),
         "/fake-musickit.js" => Some((JAVASCRIPT, std::fs::read_to_string(fake?).ok()?)),
         _ => None,
@@ -84,6 +85,7 @@ mod tests {
                 .contains(APPLE_MUSICKIT)
         );
         assert!(respond("GET /bridge.js HTTP/1.1").is_some());
+        assert!(respond("GET /cache.js HTTP/1.1").is_some());
         assert!(respond("GET /../Cargo.toml HTTP/1.1").is_none());
         assert!(respond("POST / HTTP/1.1").is_none());
     }

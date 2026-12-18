@@ -17,6 +17,12 @@ mod ffi {
         type QQmlEngine = cxx_qt_lib::QQmlEngine;
     }
 
+    unsafe extern "C++" {
+        include!("imagecache.h");
+        #[cxx_name = "cacheImages"]
+        fn cache_images(engine: Pin<&mut QQmlEngine>);
+    }
+
     #[namespace = "KLocalization"]
     unsafe extern "C++" {
         include!("klocalizedqmlcontext.h");
@@ -37,6 +43,11 @@ pub fn set_up_translations(engine: Pin<&mut QQmlApplicationEngine>) {
     let engine: Pin<&mut ffi::QQmlEngine> = engine.upcast_pin();
     // SAFETY: the pointer is valid, and the engine takes ownership of the context.
     unsafe { ffi::setup_localized_context(engine.get_unchecked_mut()) };
+}
+
+/// Keeps the covers that QML loads on disk. Call before loading any QML.
+pub fn cache_images(engine: Pin<&mut QQmlApplicationEngine>) {
+    ffi::cache_images(engine.upcast_pin());
 }
 
 /// Adds our flags to whatever the user already set.

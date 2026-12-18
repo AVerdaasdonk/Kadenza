@@ -14,6 +14,8 @@ Kirigami.ScrollablePage {
 
     title: showHistory ? qsTr("History") : qsTr("Next Songs")
 
+    readonly property var refresh: load
+
     function load() {
         if (!Player.authorized) {
             return;

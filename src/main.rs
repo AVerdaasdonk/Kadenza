@@ -56,6 +56,7 @@ fn main() -> ExitCode {
 
     let mut engine = QQmlApplicationEngine::new();
     qt::set_up_translations(engine.pin_mut());
+    qt::cache_images(engine.pin_mut());
     engine.pin_mut().set_initial_properties(&properties);
     engine
         .pin_mut()

@@ -23,7 +23,6 @@ QtObject {
         function onAuthorizedChanged() {
             if (!Player.authorized) {
                 newPlaylists = [];
-                wholeLists = {};
             }
         }
     }
@@ -37,21 +36,14 @@ QtObject {
         send("api", { path: path, params: params }, callback);
     }
 
-    // Loads a whole list at once. Kept for a few minutes, as it takes a while in a large library.
-    property var wholeLists: ({})
-
+    // Loads a whole list at once.
     function getAll(path: string, params: var, callback: var) {
-        const kept = wholeLists[path];
-        if (kept && Date.now() - kept.time < 5 * 60 * 1000) {
-            callback(kept.items, "");
-            return;
-        }
-        send("all", { path: path, params: params }, (data, error) => {
-            if (!error) {
-                wholeLists[path] = { time: Date.now(), items: data.items ?? [] };
-            }
-            callback(data.items ?? [], error);
-        });
+        send("all", { path: path, params: params }, (data, error) => callback(data.items ?? [], error));
+    }
+
+    // Answers are kept for a while; see cache.js. This makes the next requests ask Apple again.
+    function refresh() {
+        Player.command("refresh", {});
     }
 
     function post(path: string, body: var, callback: var) {
@@ -64,9 +56,6 @@ QtObject {
     }
 
     function send(name: string, args: var, callback: var) {
-        if (name === "post") {
-            wholeLists = {}; // something is about to change
-        }
         callbacks[++lastId] = callback;
         Player.command(name, Object.assign({ id: lastId }, args));
     }

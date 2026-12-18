@@ -110,6 +110,17 @@ QQC2.MenuBar {
             onTriggered: bar.viewAction.columnsRequested()
         }
         QQC2.MenuSeparator {}
+        QQC2.Action {
+            text: qsTr("Refresh")
+            icon.name: "view-refresh"
+            shortcut: "F5"
+            enabled: Player.authorized && Boolean(bar.page?.refresh)
+            onTriggered: {
+                Api.refresh();
+                bar.page.refresh();
+            }
+        }
+        QQC2.MenuSeparator {}
         Choice {
             action: QQC2.Action {
                 text: qsTr("Show Menu Bar")

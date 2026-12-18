@@ -13,6 +13,8 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Home")
 
+    readonly property var refresh: load
+
     function load() {
         loading = true;
         Api.get("/v1/me/recommendations", { limit: 20 }, (data, error) => {

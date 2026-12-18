@@ -91,6 +91,8 @@
         async skipToPreviousItem() { moveTo(Math.max(index - 1, 0)); },
         async seekToTime(t) { this.currentPlaybackTime = t; },
         api: {async music(path, params = {}, {fetchOptions} = {}) {
+            (window.asked ??= []).push(path); // for tests: what reached Apple
+            if (window.refuse) throw {data: {status: 429}, message: 'Too Many Requests'};
             const playlist = path.match(/\/me\/library\/playlists(?:\/(p\.[^/?]+)\/tracks)?(?:\?|$)/);
             if (fetchOptions?.method === 'POST') {
                 const url = new URL(path, 'http://x');

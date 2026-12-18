@@ -15,7 +15,14 @@ Kirigami.ScrollablePage {
 
     title: qsTr("Search")
 
+    property string term
+
+    function refresh() {
+        search(term);
+    }
+
     function search(term) {
+        page.term = term;
         ++generation;
         error = "";
         found = {};

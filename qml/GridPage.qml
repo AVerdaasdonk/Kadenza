@@ -25,6 +25,7 @@ Kirigami.ScrollablePage {
 
     readonly property string mode: viewAction.mode
     readonly property alias viewAction: viewAction
+    readonly property var refresh: list.refresh
     readonly property alias sortAction: sortAction
     readonly property ColumnSet columns: ColumnSet {
         settingsKey: page.path.split("/").pop()

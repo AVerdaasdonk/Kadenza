@@ -64,7 +64,7 @@ Only tested with made-up data so far, apart from DRM with a public test stream.
       running, without interrupting the music.
 - [ ] Narrow windows have no seek bar, volume or repeat.
 - [ ] Songs, and lists of more than 500 items, cannot be sorted: Apple does not sort, and loading them whole is too slow.
-- [ ] Shuffling a list picks at most 300 songs, from at most 3,000 of the list.
+- [ ] Shuffling a list picks at most 300 songs, from at most 1,000 of the list.
 - [ ] Volume, window size, shuffle and repeat are not remembered.
 
 ### Features
@@ -82,14 +82,22 @@ Only tested with made-up data so far, apart from DRM with a public test stream.
 **Never ship the `.p8` key.** Anyone could extract it and sign tokens as us, and
 revoking it would break every installed copy. The app only needs a developer token.
 
-- [ ] Choose where the token comes from:
+- [ ] Decide whether to offer our own token at all. Apple limits the requests per developer token, so
+      all users would probably share one limit. With their own key, everyone has their own.
+- [ ] If so, choose where the token comes from:
   - a small token server that holds the key and hands out short-lived tokens, with
     caching and rate limits (preferred); or
   - a token built into each release. Apple caps tokens at 6 months, so copies that
     are not updated stop working.
 - [ ] Keep "use your own key" as an advanced option.
 - [ ] Read the MusicKit terms in the Apple Developer agreement: is this kind of client
-      allowed, and what are the rules on charging and on sharing credentials?
+      allowed, and what are the rules on charging and on sharing credentials? Ask Apple if needed:
+  - 3.3.6(D) forbids downloading "MusicKit Content", which includes graphics. Do the covers
+    that we keep on disk (`src/imagecache.h`) count?
+  - 3.3.3(D) forbids caching Apple's data, "except the data that Apple expressly provides".
+    Does that cover the answers we keep (`web/cache.js`)?
+  - 2.8 forbids "a substitute or similar service".
+  - 3.3.6(D) forbids charging for access to Apple Music, also indirectly, such as with ads.
 - [ ] Package as a Flatpak and publish on Flathub:
   - Widevine: allow reading the browser's copy from the sandbox, or download it from
     Google on first run. Check the licence for either.
