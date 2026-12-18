@@ -62,8 +62,14 @@ than the host's**, or the binary won't start on the host:
     ./install.sh --remove
 
 This builds an optimised version, in the container above when there is no `cargo`, and puts it
-in `~/.local/bin` with an icon and an entry in the application menu. It uses the system's Qt, so run it
-again if Kadenza stops starting after a system update.
+in `~/.local/bin` with an icon and an entry in the application menu.
+
+It uses the system's Qt, so Kadenza can stop starting after a system update. If so, build it again. When
+building in a container, first upgrade the container, to a Qt no newer than `rpm -q qt6-qtbase` shows on
+the host:
+
+    distrobox enter applemusic-dev -- sudo dnf upgrade 'qt6-*' 'kf6-*'
+    ./install.sh
 
 ## Development
 

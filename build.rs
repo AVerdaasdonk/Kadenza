@@ -62,6 +62,8 @@ fn main() {
         builder.cc_builder(|cc| {
             cc.include("src");
             cc.include("/usr/include/KF6/KI18n");
+            // Newer KDE Frameworks (seen in 6.33) keep klocalizedqmlcontext.h here.
+            cc.include("/usr/include/KF6/KI18nQml");
             cc.include("/usr/include/qt6/QtQmlIntegration");
         })
     }
