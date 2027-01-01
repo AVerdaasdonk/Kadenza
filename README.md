@@ -81,7 +81,8 @@ repository of them, and the PCs install and update from it with `flatpak update`
 `.github/workflows/flatpak.yml` builds the Flatpak and attaches `kadenza-x86_64.flatpak` to a
 GitHub release. It refuses a tag that does not match `Cargo.toml`.
 
-**The server** is kept separately, in `~/repository/flatpak-repo`, since it can serve several
+**The server** is kept separately, in
+[nas-flatpak-repo](https://github.com/AVerdaasdonk/nas-flatpak-repo), since it can serve several
 apps. Its `SOURCES` lists Kadenza as `AVerdaasdonk/Kadenza:kadenza-x86_64.flatpak`.
 
 **Each PC:**
