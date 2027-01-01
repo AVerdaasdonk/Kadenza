@@ -69,6 +69,39 @@ way. It does not share that copy's key and sign-in, so add the key and sign in o
 To move to a newer Qt, raise `runtime-version` and `base-version` in `org.kadenza.Kadenza.yml`
 together, and install again.
 
+### From your own Flatpak repository
+
+For several PCs: GitHub Actions builds each release, a machine at home keeps a signed Flatpak
+repository of them, and the PCs install and update from it with `flatpak update`.
+
+**Releasing.** Raise `version` in `Cargo.toml`, commit, then tag and push:
+
+    git tag v0.2.0 && git push origin v0.2.0
+
+`.github/workflows/flatpak.yml` builds the Flatpak and attaches `kadenza-x86_64.flatpak` to a
+GitHub release. It refuses a tag that does not match `Cargo.toml`.
+
+**The server** (any always-on machine with Docker or Podman, such as a NAS). Copy the `server`
+folder to it, then:
+
+    cp env.example .env         # fill in REPO_URL and GITHUB_TOKEN
+    docker compose up -d --build
+
+The token is a fine-grained GitHub token with read-only *Contents* access to this repository
+only. The updater checks for a new release every hour, signs it and adds it to `data/repo`, which
+nginx serves. On first start it makes the signing key in `data/gnupg`: **back that folder up**;
+with a new key every PC has to add the repository again. To add a bundle by hand:
+`docker compose run --rm updater --import /data/kadenza-x86_64.flatpak` (put it in `data/` first).
+
+**Each PC:**
+
+    flatpak install --user http://nas.local:8080/kadenza.flatpakref
+
+This adds the repository as `kadenza`, with Flathub for the KDE runtime. After that,
+`flatpak update` (or Discover) brings new versions. A PC that had Kadenza from `./install.sh
+--flatpak` switches over with `flatpak install --user --reinstall kadenza org.kadenza.Kadenza`;
+the key and sign-in are kept.
+
 ### With the system's Qt
 
     ./install.sh            # for the current user; run it again to update

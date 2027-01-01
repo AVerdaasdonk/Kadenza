@@ -1,0 +1,18 @@
+# The Kadenza Flatpak repository; see the README. Fill in .env first (copy env.example).
+services:
+  updater:
+    build:
+      context: .
+      dockerfile: Containerfile
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/data
+
+  web:
+    image: docker.io/library/nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:80"
+    volumes:
+      - ./data/repo:/usr/share/nginx/html:ro
