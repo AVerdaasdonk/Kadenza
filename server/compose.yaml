@@ -13,6 +13,7 @@ services:
         exec bash /kadenza/update.sh "$$@"
       - sh
     environment:
+      DEBIAN_FRONTEND: noninteractive
       REPO_URL: ${REPO_URL}
       GITHUB_TOKEN: ${GITHUB_TOKEN}
       SOURCES: ${SOURCES}
