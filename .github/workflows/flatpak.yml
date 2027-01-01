@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check the version
         if: github.ref_type == 'tag'
@@ -30,15 +30,15 @@ jobs:
       - name: Install Flatpak
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak
+          # Not the org.flatpak.Builder app: it needs a D-Bus session, which runners lack.
+          sudo apt-get install -y flatpak flatpak-builder
           # Ubuntu blocks the user namespaces that Flatpak's sandbox needs.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive flathub org.flatpak.Builder
 
       - name: Build
         run: |
-          flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse \
+          flatpak-builder --user --force-clean --disable-rofiles-fuse \
               --install-deps-from=flathub --repo=repo build org.kadenza.Kadenza.yml
           flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
               repo kadenza-x86_64.flatpak org.kadenza.Kadenza master
@@ -51,7 +51,7 @@ jobs:
 
       - name: Keep the file
         if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: kadenza-x86_64.flatpak
           path: kadenza-x86_64.flatpak
