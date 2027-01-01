@@ -9,6 +9,7 @@
 # the signing key in $DATA/gnupg. Back up the key: without it, every PC has to add the
 # repository again.
 set -euo pipefail
+umask 022
 
 DATA=${DATA:-/data}
 SOURCES=${SOURCES:-}
@@ -72,6 +73,9 @@ RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
 GPGKey=$public
 EOF
     done < <(ostree refs --repo="$repo" | grep '^app/' | sort -u)
+    # The web server does not run as root. Some NAS datasets give new files no access for others.
+    chmod -R a+rX "$repo" ||
+        log "Could not make $repo readable for everyone; the web server cannot serve it (see the README)"
 }
 
 add() {

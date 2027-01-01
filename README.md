@@ -94,7 +94,8 @@ those repositories. The updater checks for new releases every hour, signs them a
 `data/repo`, which nginx serves. On first start it makes the signing key in `data/gnupg`: **back
 that folder up**; with a new key every PC has to add the repository again. To add a bundle by
 hand: `docker compose run --rm updater --import /data/kadenza-x86_64.flatpak` (put it in `data/`
-first).
+first). nginx does not run as root, so the updater makes `data/repo` readable for everyone. If the
+log says it could not, give *everyone* read access to that folder in the NAS's permission settings.
 
 **Each PC:**
 
