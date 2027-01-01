@@ -39,9 +39,9 @@ jobs:
       - name: Build
         run: |
           flatpak-builder --user --force-clean --disable-rofiles-fuse \
-              --install-deps-from=flathub --repo=repo build org.kadenza.Kadenza.yml
+              --install-deps-from=flathub --repo=repo build software.dutch.Kadenza.yml
           flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-              repo kadenza-x86_64.flatpak org.kadenza.Kadenza master
+              repo kadenza-x86_64.flatpak software.dutch.Kadenza master
 
       - name: Publish the release
         if: github.ref_type == 'tag'

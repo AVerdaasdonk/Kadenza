@@ -18,7 +18,7 @@ Platform.SystemTrayIcon {
     }
 
     visible: window.keepRunning
-    icon.name: "org.kadenza.Kadenza"
+    icon.name: "software.dutch.Kadenza"
     tooltip: Player.trackId ? [Player.title, Player.artist].filter(Boolean).join(" - ") : qsTr("Kadenza")
 
     onActivated: reason => {

@@ -5,6 +5,6 @@ Name=Kadenza
 GenericName=Music Player
 Comment=Play music from your Apple Music subscription
 Exec=kadenza
-Icon=org.kadenza.Kadenza
+Icon=software.dutch.Kadenza
 Categories=Qt;KDE;AudioVideo;Audio;Player;
 StartupNotify=true

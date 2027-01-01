@@ -196,7 +196,7 @@ mod store {
     use oo7::{Keyring, Result};
 
     const ATTRIBUTES: [(&str, &str); 2] = [
-        ("application", "org.kadenza.Kadenza"),
+        ("application", "software.dutch.Kadenza"),
         ("type", "musickit-key"),
     ];
 

@@ -1,5 +1,5 @@
 # Builds Kadenza as a Flatpak, so that it keeps its own Qt. See the README.
-id: org.kadenza.Kadenza
+id: software.dutch.Kadenza
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
@@ -45,8 +45,8 @@ modules:
     build-commands:
       - cargo build --release --locked -j "$FLATPAK_BUILDER_N_JOBS"
       - install -Dm755 target/release/kadenza -t /app/bin
-      - install -Dm644 org.kadenza.Kadenza.desktop -t /app/share/applications
-      - install -Dm644 org.kadenza.Kadenza.svg -t /app/share/icons/hicolor/scalable/apps
+      - install -Dm644 software.dutch.Kadenza.desktop -t /app/share/applications
+      - install -Dm644 software.dutch.Kadenza.svg -t /app/share/icons/hicolor/scalable/apps
     sources:
       - type: dir
         path: .

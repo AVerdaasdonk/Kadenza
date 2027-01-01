@@ -1,3 +1,4 @@
 /target/
 *.p8
 /.qmlls.ini
+/NOTES.md

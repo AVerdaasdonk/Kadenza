@@ -2,8 +2,13 @@
 
 A native KDE Plasma client for Apple Music, written in Rust with Kirigami.
 
-It needs an Apple Music subscription and, for now, your own MusicKit key from a
-paid Apple Developer account.
+![Kadenza showing a playlist, with the player bar at the bottom](docs/screenshot.png)
+
+Kadenza is an independent project. It is not made, endorsed or supported by Apple. Apple Music
+is a trademark of Apple Inc.
+
+It is early software: it works well for daily use, but expect rough edges (see
+[Known limitations](#known-limitations)).
 
 ## Features
 
@@ -21,9 +26,76 @@ paid Apple Developer account.
 - **Adding to your library**: songs, albums and playlists.
 - **Playing in the background** with the window closed, with an icon in the system tray.
 - **Mini player** that can stay above other windows on Plasma.
+
+  ![The mini player](docs/mini-player.png)
+
 - **Desktop integration**: media keys and Plasma's media controls (MPRIS), keyboard shortcuts, and
   a hamburger menu or a menu bar (Ctrl+M).
 - **Caching** of covers and Apple's answers, for speed and fewer requests.
+
+## What you need
+
+- An **Apple Music subscription**.
+- A **MusicKit key** from a paid [Apple Developer](https://developer.apple.com/programs/)
+  account. Apple offers no other way for an app like this to reach Apple Music, and Kadenza does
+  not ship a key of its own.
+- **Google Chrome** (the Flatpak `com.google.Chrome`, or installed natively) for full-length songs.
+  They are DRM-protected and need Widevine, which cannot be shipped with Kadenza, so it uses
+  Chrome's copy. Natively it can also use Firefox's. Without it, you only hear previews.
+
+### Creating the MusicKit key
+
+On [developer.apple.com](https://developer.apple.com/account/resources/), under *Certificates,
+Identifiers & Profiles*:
+
+1. **Identifiers** → **+** → *Media IDs*. Give it a description and an identifier, such as
+   `media.com.example.kadenza`.
+2. **Keys** → **+**. Name the key, tick *Media Services (MusicKit, ShazamKit, Apple Music Feed)*,
+   click *Configure* and choose the Media ID from step 1. Register it.
+3. **Download** the `AuthKey_XXXXXXXXXX.p8` file. Apple lets you download it only once.
+4. Your **Team ID** is shown under *Membership details* on the account page.
+
+In Kadenza, open **Settings**, choose the `.p8` file (the Key ID is filled in from its name),
+enter the Team ID and click **Save key**. Then sign in with your Apple Account.
+
+## Installing
+
+### From a release
+
+Download `kadenza-x86_64.flatpak` from the [latest release](../../releases/latest), then:
+
+    flatpak install --user kadenza-x86_64.flatpak
+
+The KDE runtime comes from [Flathub](https://flathub.org/setup), which needs to be set up. To
+update, install a newer release the same way.
+
+### From source, as a Flatpak
+
+    git clone https://github.com/AVerdaasdonk/Kadenza.git
+    cd Kadenza
+    ./install.sh --flatpak      # for the current user; run it again to update
+
+This needs `flatpak`; the script installs the rest from Flathub. The first build downloads the
+KDE SDK and takes a while. To uninstall: `flatpak uninstall --user software.dutch.Kadenza`.
+
+### From source, with the system's Qt
+
+    ./install.sh                # for the current user; run it again to update
+    ./install.sh --remove
+
+This builds an optimised version and puts it in `~/.local/bin` with an icon and an entry in the
+application menu. It uses the system's Qt, so it can stop starting after a system update that
+brings a newer Qt; then build it again. The Flatpak does not have this problem.
+
+## Privacy
+
+Kadenza talks only to Apple. It has no telemetry, and there is no server of its own.
+
+- **Your key** is stored in the system's keyring (the Secret Service, such as KWallet). It never
+  leaves your computer: Kadenza signs short-lived tokens with it, and only those reach Apple.
+- **Your sign-in** is kept by Apple's MusicKit in Kadenza's web profile, in
+  `~/.local/share/kadenza` (in a Flatpak: `~/.var/app/software.dutch.Kadenza`).
+- **Covers and Apple's answers** are cached on disk, for speed.
 
 ## How it works
 
@@ -34,144 +106,62 @@ MusicKit JS, so:
 - **Core**: Rust with cxx-qt (`src/`): key storage, token signing, MPRIS.
 - **Sound and API**: a hidden QtWebEngine page (`web/`) runs Apple's MusicKit JS. It
   is the only thing that talks to Apple, over a web channel to the Rust `Player`.
-- **Sign-in**: Apple's own page in a separate window. MusicKit keeps the resulting
-  user token in the web profile, in `~/.local/share/kadenza`.
-- **Key**: the `.p8` key is stored through the Secret Service (KWallet). Only
-  short-lived tokens signed with it reach the page.
+- **Sign-in**: Apple's own page in a separate window.
 
-Full-length songs are DRM-protected and need Widevine, which can't be shipped with
-the app. Kadenza uses the copy from an installed Google Chrome or Firefox; as a Flatpak only
-Chrome's. Set `KADENZA_WIDEVINE` to the path of `libwidevinecdm.so` to choose one yourself.
+Set `KADENZA_WIDEVINE` to the path of `libwidevinecdm.so` to choose a Widevine copy yourself.
 
 ## Building
 
-Fedora packages:
+Packages on Fedora:
 
     cargo rust gcc-c++ mold qt6-qtwebengine-devel qt6-qtwebchannel-devel
     kf6-ki18n-devel kf6-kirigami kf6-kirigami-addons kf6-qqc2-desktop-style
 
-On an immutable system such as Bazzite, build in a container whose Qt is **no newer
-than the host's**, or the binary won't start on the host:
+Then:
 
-    distrobox enter applemusic-dev -- cargo build
+    cargo build
     ./target/debug/kadenza
 
-## Installing
+On an immutable system such as Fedora Atomic or Bazzite, build in a container (for example with
+distrobox) whose Qt is **no newer than the host's**, or the binary won't start on the host.
+`./install.sh` uses the distrobox container named in `KADENZA_CONTAINER` when there is no `cargo`.
 
-### As a Flatpak
+## Contributing
 
-    ./install.sh --flatpak      # for the current user; run it again to update
-    flatpak uninstall --user org.kadenza.Kadenza
-
-This keeps its own Qt, so system updates cannot break it. It replaces a copy installed the other
-way. It does not share that copy's key and sign-in, so add the key and sign in once more.
-
-To move to a newer Qt, raise `runtime-version` and `base-version` in `org.kadenza.Kadenza.yml`
-together, and install again.
-
-### From your own Flatpak repository
-
-For several PCs: GitHub Actions builds each release, a machine at home keeps a signed Flatpak
-repository of them, and the PCs install and update from it with `flatpak update`.
-
-**Releasing.** Raise `version` in `Cargo.toml`, commit, then tag and push:
-
-    git tag v0.2.0 && git push origin v0.2.0
-
-`.github/workflows/flatpak.yml` builds the Flatpak and attaches `kadenza-x86_64.flatpak` to a
-GitHub release. It refuses a tag that does not match `Cargo.toml`.
-
-**The server** is kept separately, in
-[nas-flatpak-repo](https://github.com/AVerdaasdonk/nas-flatpak-repo), since it can serve several
-apps. Its `SOURCES` lists Kadenza as `AVerdaasdonk/Kadenza:kadenza-x86_64.flatpak`.
-
-**Each PC:**
-
-    flatpak install --user http://nas.local:8080/org.kadenza.Kadenza.flatpakref
-
-This adds the repository as `home` (`REPO_NAME`), with Flathub for the KDE runtime. Other apps
-from it: `flatpak install --user home <app-id>`. After that, `flatpak update` (or Discover) brings
-new versions. A PC that had Kadenza from `./install.sh --flatpak` switches over with
-`flatpak install --user --reinstall home org.kadenza.Kadenza`; the key and sign-in are kept.
-
-### With the system's Qt
-
-    ./install.sh            # for the current user; run it again to update
-    ./install.sh --remove
-
-This builds an optimised version, in the container above when there is no `cargo`, and puts it
-in `~/.local/bin` with an icon and an entry in the application menu.
-
-It uses the system's Qt, so Kadenza can stop starting after a system update. If so, build it again. When
-building in a container, first upgrade the container, to a Qt no newer than `rpm -q qt6-qtbase` shows on
-the host:
-
-    distrobox enter applemusic-dev -- sudo dnf upgrade 'qt6-*' 'kf6-*'
-    ./install.sh
-
-## Development
+Issues and pull requests are welcome. Before sending a change:
 
     cargo test
     cargo clippy --all-targets
+    cargo fmt
 
-Run the interface with made-up data, without a key or an account:
+You can run the interface with made-up data, without a key or an Apple account:
 
     KADENZA_FAKE_MUSICKIT=$PWD/tests/fake-musickit.js ./target/debug/kadenza
 
-## To do
+Releases are described in [docs/releasing.md](docs/releasing.md).
 
-### Known gaps
+## Known limitations
 
-- [ ] Playing from a long list only queues the songs loaded so far (100 at a time), and at most 300.
-      Play Next and Add to Queue take at most the first 300 songs of a playlist.
-- [ ] The developer token lasts 14 days and is only renewed at startup. Renew it while
-      running, without interrupting the music.
-- [ ] Narrow windows have no seek bar. Volume and repeat are only in the menu there.
-- [ ] Songs, and lists of more than 500 items, cannot be sorted: Apple does not sort, and loading them whole is too slow.
-- [ ] Shuffling a list picks at most 300 songs, from at most 1,000 of the list.
-- [ ] Volume, window size, shuffle and repeat are not remembered.
+- Playing from a long list only queues the songs loaded so far (100 at a time), and at most 300.
+  Play Next and Add to Queue take at most the first 300 songs of a playlist.
+- The developer token lasts 14 days and is only renewed at startup, so restart Kadenza at least
+  every two weeks.
+- Narrow windows have no seek bar. Volume and repeat are only in the menu there.
+- Songs, and lists of more than 500 items, cannot be sorted: Apple does not sort, and loading
+  them whole is too slow.
+- Shuffling a list picks at most 300 songs, from at most 1,000 of the list.
+- Volume, window size, shuffle and repeat are not remembered.
+- Only x86_64 builds are published.
 
-### Ideas
+## Ideas
 
-None of these exist yet.
+- Remove, move and rename in playlists, if Apple ever opens its API for that.
+- Lyrics, if Apple's public API allows it.
+- Translations: the interface texts still need to be extracted.
+- CI for the build, tests and clippy on every change.
+- Better keyboard navigation and screen reader support.
+- Publishing on Flathub.
 
-- [ ] Remove, move and rename in playlists, if Apple ever opens its API for that.
-- [ ] Lyrics, if Apple's public API allows it.
+## Licence
 
-### Distribution
-
-**Never ship the `.p8` key.** Anyone could extract it and sign tokens as us, and
-revoking it would break every installed copy. The app only needs a developer token.
-
-- [ ] Decide whether to offer our own token at all. Apple limits the requests per developer token, so
-      all users would probably share one limit. With their own key, everyone has their own.
-- [ ] If so, choose where the token comes from:
-  - a small token server that holds the key and hands out short-lived tokens, with
-    caching and rate limits (preferred); or
-  - a token built into each release. Apple caps tokens at 6 months, so copies that
-    are not updated stop working.
-- [ ] Keep "use your own key" as an advanced option.
-- [ ] Read the MusicKit terms in the Apple Developer agreement: is this kind of client
-      allowed, and what are the rules on charging and on sharing credentials? Ask Apple if needed:
-  - 3.3.6(D) forbids downloading "MusicKit Content", which includes graphics. Do the covers
-    that we keep on disk (`src/imagecache.h`) count?
-  - 3.3.3(D) forbids caching Apple's data, "except the data that Apple expressly provides".
-    Does that cover the answers we keep (`web/cache.js`)?
-  - 2.8 forbids "a substitute or similar service".
-  - 3.3.6(D) forbids charging for access to Apple Music, also indirectly, such as with ads.
-- [ ] Package as a Flatpak and publish on Flathub:
-  - Widevine: it now reads Chrome's copy, which needs access to Chrome's files. Or download it
-    from Google on first run. Check the licence for either.
-  - List the crates as sources, because Flathub builds without a network.
-  - Keeping the mini player above other windows needs access to KWin, which Flathub may refuse.
-- [ ] Settle the name ("Kadenza" is a placeholder) and app ID. Neither it nor the icon may
-      look like an official Apple product.
-- [ ] Confirm the licence (`Cargo.toml` says GPL-3.0-or-later) and add a `LICENSE` file.
-- [ ] Add AppStream metadata and screenshots, which Flathub requires.
-
-### Project
-
-- [ ] Publish the code, with CI for the build, tests and clippy.
-- [ ] Extract the interface texts so they can be translated.
-- [ ] Automate the interface test that uses the made-up data.
-- [ ] Check keyboard navigation and screen reader support.
+Kadenza is free software under the [GNU General Public License v3.0 or later](LICENSE).

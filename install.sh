@@ -7,12 +7,14 @@ cd "$(dirname "$(realpath "$0")")"
 
 program=$HOME/.local/bin/kadenza
 data=${XDG_DATA_HOME:-$HOME/.local/share}
-entry=$data/applications/org.kadenza.Kadenza.desktop
+entry=$data/applications/software.dutch.Kadenza.desktop
 icons=$data/icons/hicolor
-icon=$icons/scalable/apps/org.kadenza.Kadenza.svg
+icon=$icons/scalable/apps/software.dutch.Kadenza.svg
+# From before the app ID changed.
+old=("$data/applications/org.kadenza.Kadenza.desktop" "$icons/scalable/apps/org.kadenza.Kadenza.svg")
 
 if [[ ${1:-} == --remove ]]; then
-    rm -f "$program" "$entry" "$icon"
+    rm -f "$program" "$entry" "$icon" "${old[@]}"
     echo "Removed Kadenza."
     exit
 fi
@@ -24,9 +26,9 @@ if [[ ${1:-} == --flatpak ]]; then
     flatpak info org.flatpak.Builder >/dev/null 2>&1 ||
         flatpak install --user --noninteractive flathub org.flatpak.Builder
     flatpak run org.flatpak.Builder --user --install --force-clean --install-deps-from=flathub \
-        --state-dir="$work/state" "$work/build" org.kadenza.Kadenza.yml
+        --state-dir="$work/state" "$work/build" software.dutch.Kadenza.yml
     # The menu would go on opening the other copy.
-    rm -f "$program" "$entry" "$icon"
+    rm -f "$program" "$entry" "$icon" "${old[@]}"
     echo "Installed the Flatpak. Restart Kadenza if it is running."
     exit
 fi
@@ -40,10 +42,11 @@ else
 fi
 
 install -Dm755 target/release/kadenza "$program"
+rm -f "${old[@]}"
 mkdir -p "$(dirname "$entry")"
-sed "s|^Exec=.*|Exec=\"$program\"|" org.kadenza.Kadenza.desktop >"$entry"
+sed "s|^Exec=.*|Exec=\"$program\"|" software.dutch.Kadenza.desktop >"$entry"
 chmod 755 "$entry"
-install -Dm644 org.kadenza.Kadenza.svg "$icon"
+install -Dm644 software.dutch.Kadenza.svg "$icon"
 touch "$icons"
 if [[ -e $icons/icon-theme.cache ]] && command -v gtk-update-icon-cache >/dev/null; then
     gtk-update-icon-cache --force --ignore-theme-index --quiet "$icons" || true

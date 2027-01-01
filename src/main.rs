@@ -14,7 +14,7 @@ use cxx_qt_lib::{
 use cxx_qt_lib_extras::QApplication;
 use std::process::ExitCode;
 
-pub const APP_ID: &str = "org.kadenza.Kadenza";
+pub const APP_ID: &str = "software.dutch.Kadenza";
 
 fn main() -> ExitCode {
     let widevine = widevine::find();
