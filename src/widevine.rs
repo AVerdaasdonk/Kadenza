@@ -4,7 +4,13 @@ use std::path::{Path, PathBuf};
 
 const LIBRARY: &str = "libwidevinecdm.so";
 
+/// With links resolved: in a Flatpak, QtWebEngine's inner sandbox gets to see only the file itself.
 pub fn find() -> Option<PathBuf> {
+    let path = search()?;
+    Some(path.canonicalize().unwrap_or(path))
+}
+
+fn search() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("KADENZA_WIDEVINE") {
         return Some(path.into());
     }

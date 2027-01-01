@@ -6,6 +6,7 @@ use cxx_qt_lib::{QString, QUrl};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::pin::Pin;
+use std::sync::LazyLock;
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -175,11 +176,17 @@ fn key_id_from_name(name: &str) -> Option<&str> {
 }
 
 fn block_on<T>(job: impl Future<Output = oo7::Result<T>>) -> Result<T, String> {
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| e.to_string())?;
-    runtime
+    // One for all jobs, with a thread of its own: in a Flatpak, oo7 keeps using the D-Bus
+    // connection of the first job, which stops answering when that job's runtime is gone.
+    static RUNTIME: LazyLock<std::io::Result<tokio::runtime::Runtime>> = LazyLock::new(|| {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+    });
+    RUNTIME
+        .as_ref()
+        .map_err(|e| e.to_string())?
         .block_on(job)
         .map_err(|e| format!("Could not access the system wallet: {e}"))
 }

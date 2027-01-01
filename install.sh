@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds Kadenza and installs it for the current user. Run it again to update.
 # "./install.sh --remove" uninstalls; settings and the sign-in are kept.
+# "./install.sh --flatpak" installs it as a Flatpak instead, which keeps its own Qt.
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")"
 
@@ -13,6 +14,20 @@ icon=$icons/scalable/apps/org.kadenza.Kadenza.svg
 if [[ ${1:-} == --remove ]]; then
     rm -f "$program" "$entry" "$icon"
     echo "Removed Kadenza."
+    exit
+fi
+
+if [[ ${1:-} == --flatpak ]]; then
+    # Not in target/: cargo hangs when it finds this there.
+    work=${XDG_CACHE_HOME:-$HOME/.cache}/kadenza-flatpak
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak info org.flatpak.Builder >/dev/null 2>&1 ||
+        flatpak install --user --noninteractive flathub org.flatpak.Builder
+    flatpak run org.flatpak.Builder --user --install --force-clean --install-deps-from=flathub \
+        --state-dir="$work/state" "$work/build" org.kadenza.Kadenza.yml
+    # The menu would go on opening the other copy.
+    rm -f "$program" "$entry" "$icon"
+    echo "Installed the Flatpak. Restart Kadenza if it is running."
     exit
 fi
 

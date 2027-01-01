@@ -40,8 +40,8 @@ MusicKit JS, so:
   short-lived tokens signed with it reach the page.
 
 Full-length songs are DRM-protected and need Widevine, which can't be shipped with
-the app. Kadenza uses the copy from an installed Google Chrome or Firefox. Set
-`KADENZA_WIDEVINE` to the path of `libwidevinecdm.so` to choose one yourself.
+the app. Kadenza uses the copy from an installed Google Chrome or Firefox; as a Flatpak only
+Chrome's. Set `KADENZA_WIDEVINE` to the path of `libwidevinecdm.so` to choose one yourself.
 
 ## Building
 
@@ -57,6 +57,19 @@ than the host's**, or the binary won't start on the host:
     ./target/debug/kadenza
 
 ## Installing
+
+### As a Flatpak
+
+    ./install.sh --flatpak      # for the current user; run it again to update
+    flatpak uninstall --user org.kadenza.Kadenza
+
+This keeps its own Qt, so system updates cannot break it. It replaces a copy installed the other
+way. It does not share that copy's key and sign-in, so add the key and sign in once more.
+
+To move to a newer Qt, raise `runtime-version` and `base-version` in `org.kadenza.Kadenza.yml`
+together, and install again.
+
+### With the system's Qt
 
     ./install.sh            # for the current user; run it again to update
     ./install.sh --remove
@@ -122,10 +135,10 @@ revoking it would break every installed copy. The app only needs a developer tok
   - 2.8 forbids "a substitute or similar service".
   - 3.3.6(D) forbids charging for access to Apple Music, also indirectly, such as with ads.
 - [ ] Package as a Flatpak and publish on Flathub:
-  - Widevine: allow reading the browser's copy from the sandbox, or download it from
-    Google on first run. Check the licence for either.
-  - Check that the Flatpak's QtWebEngine can play AAC.
-  - Check that storing the key works from inside the sandbox.
+  - Widevine: it now reads Chrome's copy, which needs access to Chrome's files. Or download it
+    from Google on first run. Check the licence for either.
+  - List the crates as sources, because Flathub builds without a network.
+  - Keeping the mini player above other windows needs access to KWin, which Flathub may refuse.
 - [ ] Settle the name ("Kadenza" is a placeholder) and app ID. Neither it nor the icon may
       look like an official Apple product.
 - [ ] Confirm the licence (`Cargo.toml` says GPL-3.0-or-later) and add a `LICENSE` file.

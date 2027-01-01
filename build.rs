@@ -2,6 +2,8 @@ use cxx_qt_build::{CxxQtBuilder, QmlFile, QmlModule};
 
 fn main() {
     println!("cargo::rustc-link-lib=KF6I18nQml");
+    // Not with qt_module: that only looks next to the rest of Qt, and a Flatpak has it in /app.
+    println!("cargo::rustc-link-lib=Qt6WebEngineQuick");
     println!("cargo::rerun-if-changed=src/imagecache.h");
     println!("cargo::rerun-if-changed=src/application.h");
     let pages = [
@@ -54,7 +56,6 @@ fn main() {
         QmlModule::new("org.kadenza.app").qml_files(pages.into_iter().chain(singletons)),
     )
     .qt_module("Network")
-    .qt_module("WebEngineQuick")
     .files(["src/credentials.rs", "src/player.rs", "src/qt.rs"]);
 
     // SAFETY: only adds include paths, for klocalizedqmlcontext.h and our own headers.
@@ -65,6 +66,8 @@ fn main() {
             // Newer KDE Frameworks (seen in 6.33) keep klocalizedqmlcontext.h here.
             cc.include("/usr/include/KF6/KI18nQml");
             cc.include("/usr/include/qt6/QtQmlIntegration");
+            // The same in the KDE SDK for Flatpak.
+            cc.include("/usr/include/QtQmlIntegration");
         })
     }
     .build();

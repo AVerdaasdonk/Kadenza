@@ -1,0 +1,55 @@
+# Builds Kadenza as a Flatpak, so that it keeps its own Qt. See the README.
+id: org.kadenza.Kadenza
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.11'
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: kadenza
+
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --own-name=org.mpris.MediaPlayer2.kadenza
+  # The icon in the system tray.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Keeping the mini player above other windows. This allows running any script in KWin.
+  - --talk-name=org.kde.KWin
+  # Widevine, from an installed Chrome; see src/widevine.rs.
+  - --filesystem=/var/lib/flatpak/app/com.google.Chrome:ro
+  - --filesystem=~/.local/share/flatpak/app/com.google.Chrome:ro
+  - --filesystem=/opt/google/chrome:ro
+
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+
+modules:
+  - name: kadenza
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      # Flathub would want the crates listed as sources instead.
+      build-args:
+        - --share=network
+      env:
+        CARGO_HOME: /run/build/kadenza/cargo
+        # QtWebEngine comes from the base app, not from the SDK.
+        CPLUS_INCLUDE_PATH: /app/include
+        LIBRARY_PATH: /app/lib
+    build-commands:
+      - cargo build --release --locked -j "$FLATPAK_BUILDER_N_JOBS"
+      - install -Dm755 target/release/kadenza -t /app/bin
+      - install -Dm644 org.kadenza.Kadenza.desktop -t /app/share/applications
+      - install -Dm644 org.kadenza.Kadenza.svg -t /app/share/icons/hicolor/scalable/apps
+    sources:
+      - type: dir
+        path: .
+        skip:
+          - target
+          - .git
