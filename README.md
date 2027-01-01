@@ -81,26 +81,29 @@ repository of them, and the PCs install and update from it with `flatpak update`
 `.github/workflows/flatpak.yml` builds the Flatpak and attaches `kadenza-x86_64.flatpak` to a
 GitHub release. It refuses a tag that does not match `Cargo.toml`.
 
-**The server** (any always-on machine with Docker or Podman, such as a NAS, TrueNAS or Unraid). Copy the `server`
-folder to it, then:
+**The server** (any always-on machine with Docker or Podman, such as a NAS, TrueNAS or Unraid)
+keeps one repository that can hold several apps. Copy the `server` folder to it, then:
 
-    cp env.example .env         # fill in REPO_URL and GITHUB_TOKEN
+    cp env.example .env         # fill in REPO_URL, SOURCES and GITHUB_TOKEN
     docker compose up -d
 
-The token is a fine-grained GitHub token with read-only *Contents* access to this repository
-only. The updater checks for a new release every hour, signs it and adds it to `data/repo`, which
-nginx serves. On first start it makes the signing key in `data/gnupg`: **back that folder up**;
-with a new key every PC has to add the repository again. To add a bundle by hand:
-`docker compose run --rm updater --import /data/kadenza-x86_64.flatpak` (put it in `data/` first).
+`SOURCES` lists the apps as `owner/repo:file`, separated by spaces, for example
+`AVerdaasdonk/Kadenza:kadenza-x86_64.flatpak`. Another app only needs a workflow like this one and
+an entry there. The token is a fine-grained GitHub token with read-only *Contents* access to just
+those repositories. The updater checks for new releases every hour, signs them and adds them to
+`data/repo`, which nginx serves. On first start it makes the signing key in `data/gnupg`: **back
+that folder up**; with a new key every PC has to add the repository again. To add a bundle by
+hand: `docker compose run --rm updater --import /data/kadenza-x86_64.flatpak` (put it in `data/`
+first).
 
 **Each PC:**
 
-    flatpak install --user http://nas.local:8080/kadenza.flatpakref
+    flatpak install --user http://nas.local:8080/org.kadenza.Kadenza.flatpakref
 
-This adds the repository as `kadenza`, with Flathub for the KDE runtime. After that,
-`flatpak update` (or Discover) brings new versions. A PC that had Kadenza from `./install.sh
---flatpak` switches over with `flatpak install --user --reinstall kadenza org.kadenza.Kadenza`;
-the key and sign-in are kept.
+This adds the repository as `home` (`REPO_NAME`), with Flathub for the KDE runtime. Other apps
+from it: `flatpak install --user home <app-id>`. After that, `flatpak update` (or Discover) brings
+new versions. A PC that had Kadenza from `./install.sh --flatpak` switches over with
+`flatpak install --user --reinstall home org.kadenza.Kadenza`; the key and sign-in are kept.
 
 ### With the system's Qt
 

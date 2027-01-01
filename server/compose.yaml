@@ -1,4 +1,4 @@
-# The Kadenza Flatpak repository; see the README. Fill in .env first (copy env.example).
+# A Flatpak repository for your own apps; see the README. Fill in .env first (copy env.example).
 # Uses stock images only, so it also works where compose cannot build (TrueNAS, Unraid).
 services:
   updater:
@@ -15,7 +15,9 @@ services:
     environment:
       REPO_URL: ${REPO_URL}
       GITHUB_TOKEN: ${GITHUB_TOKEN}
-      GITHUB_REPO: ${GITHUB_REPO:-AVerdaasdonk/Kadenza}
+      SOURCES: ${SOURCES}
+      REPO_NAME: ${REPO_NAME:-home}
+      REPO_TITLE: ${REPO_TITLE:-Home apps}
       INTERVAL: ${INTERVAL:-3600}
     volumes:
       - ./update.sh:/kadenza/update.sh:ro
