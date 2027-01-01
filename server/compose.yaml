@@ -1,12 +1,24 @@
 # The Kadenza Flatpak repository; see the README. Fill in .env first (copy env.example).
+# Uses stock images only, so it also works where compose cannot build (TrueNAS, Unraid).
 services:
   updater:
-    build:
-      context: .
-      dockerfile: Containerfile
+    image: docker.io/library/debian:stable-slim
     restart: unless-stopped
-    env_file: .env
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        apt-get update -qq &&
+        apt-get install -y -qq --no-install-recommends flatpak ostree gnupg curl jq ca-certificates >/dev/null &&
+        exec bash /kadenza/update.sh "$$@"
+      - sh
+    environment:
+      REPO_URL: ${REPO_URL}
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+      GITHUB_REPO: ${GITHUB_REPO:-AVerdaasdonk/Kadenza}
+      INTERVAL: ${INTERVAL:-3600}
     volumes:
+      - ./update.sh:/kadenza/update.sh:ro
       - ./data:/data
 
   web:

@@ -81,11 +81,11 @@ repository of them, and the PCs install and update from it with `flatpak update`
 `.github/workflows/flatpak.yml` builds the Flatpak and attaches `kadenza-x86_64.flatpak` to a
 GitHub release. It refuses a tag that does not match `Cargo.toml`.
 
-**The server** (any always-on machine with Docker or Podman, such as a NAS). Copy the `server`
+**The server** (any always-on machine with Docker or Podman, such as a NAS, TrueNAS or Unraid). Copy the `server`
 folder to it, then:
 
     cp env.example .env         # fill in REPO_URL and GITHUB_TOKEN
-    docker compose up -d --build
+    docker compose up -d
 
 The token is a fine-grained GitHub token with read-only *Contents* access to this repository
 only. The updater checks for a new release every hour, signs it and adds it to `data/repo`, which
